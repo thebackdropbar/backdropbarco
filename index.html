@@ -265,6 +265,13 @@
       display: block;
     }
 
+
+    /* Real product photos: cover the placeholder; if the file is missing the img removes itself */
+    .product-card-img { position: relative; width: 100%; aspect-ratio: 3/4; overflow: hidden; }
+    .product-card-img > div { position: absolute; inset: 0; }
+    .card-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; transition: transform 0.5s ease; }
+    .product-card:hover .card-photo { transform: scale(1.04); }
+
     /* SVG placeholder images */
     .product-svg-wrap {
       width: 100%; aspect-ratio: 3/4; overflow: hidden;
@@ -521,6 +528,7 @@
   <!-- Flower Wall: Red Rose -->
   <div class="product-card" onclick="window.location='product.html?product=red-rose-wall&from=backdrops'" style="cursor:pointer;">
     <div class="product-card-img">
+      <img class="card-photo" src="photos/red-rose-wall.jpg" alt="" loading="lazy" onerror="this.remove()">
       <div style="width:100%;height:100%;background:linear-gradient(135deg,#8b0000,#c41e3a);display:flex;align-items:center;justify-content:center;">
         <span style="font-family:'Jost',sans-serif;font-size:0.65rem;letter-spacing:0.2em;color:rgba(255,255,255,0.7);text-transform:uppercase;">Photo Coming Soon</span>
       </div>
@@ -535,6 +543,7 @@
   <!-- Flower Wall: Blush Pink -->
   <div class="product-card" onclick="window.location='product.html?product=blush-pink-wall&from=backdrops'" style="cursor:pointer;">
     <div class="product-card-img">
+      <img class="card-photo" src="photos/blush-pink-wall.jpg" alt="" loading="lazy" onerror="this.remove()">
       <div style="width:100%;height:100%;background:linear-gradient(135deg,#f4b8c1,#e8889a);display:flex;align-items:center;justify-content:center;">
         <span style="font-family:'Jost',sans-serif;font-size:0.65rem;letter-spacing:0.2em;color:rgba(255,255,255,0.8);text-transform:uppercase;">Photo Coming Soon</span>
       </div>
@@ -549,6 +558,7 @@
   <!-- Flower Wall: Baby Blue -->
   <div class="product-card" onclick="window.location='product.html?product=baby-blue-wall&from=backdrops'" style="cursor:pointer;">
     <div class="product-card-img">
+      <img class="card-photo" src="photos/baby-blue-wall.jpg" alt="" loading="lazy" onerror="this.remove()">
       <div style="width:100%;height:100%;background:linear-gradient(135deg,#89c4e1,#5ba4cf);display:flex;align-items:center;justify-content:center;">
         <span style="font-family:'Jost',sans-serif;font-size:0.65rem;letter-spacing:0.2em;color:rgba(255,255,255,0.8);text-transform:uppercase;">Photo Coming Soon</span>
       </div>
@@ -563,6 +573,7 @@
   <!-- Flower Wall: Garden Mix -->
   <div class="product-card" onclick="window.location='product.html?product=garden-mix-wall&from=backdrops'" style="cursor:pointer;">
     <div class="product-card-img">
+      <img class="card-photo" src="photos/garden-mix-wall.jpg" alt="" loading="lazy" onerror="this.remove()">
       <div style="width:100%;height:100%;background:linear-gradient(135deg,#a8d5a2,#f0a500);display:flex;align-items:center;justify-content:center;">
         <span style="font-family:'Jost',sans-serif;font-size:0.65rem;letter-spacing:0.2em;color:rgba(255,255,255,0.8);text-transform:uppercase;">Photo Coming Soon</span>
       </div>
@@ -577,6 +588,7 @@
   <!-- Flower Wall: White Blossom -->
   <div class="product-card" onclick="window.location='product.html?product=white-blossom-wall&from=backdrops'" style="cursor:pointer;">
     <div class="product-card-img">
+      <img class="card-photo" src="photos/white-blossom-wall.jpg" alt="" loading="lazy" onerror="this.remove()">
       <div style="width:100%;height:100%;background:linear-gradient(135deg,#f5f5f5,#e8e0d8);display:flex;align-items:center;justify-content:center;">
         <span style="font-family:'Jost',sans-serif;font-size:0.65rem;letter-spacing:0.2em;color:rgba(150,130,118,0.7);text-transform:uppercase;">Photo Coming Soon</span>
       </div>
@@ -585,6 +597,21 @@
     <div class="product-info">
       <div class="product-name">White Blossom Flower Wall</div>
       <div class="product-price">$375 <span style="font-weight:300;font-size:0.7rem;color:var(--text-soft);">rent / day</span> &nbsp;·&nbsp; $1,500 <span style="font-weight:300;font-size:0.7rem;color:var(--text-soft);">to buy</span></div>
+    </div>
+  </div>
+
+  <!-- Flower Wall: Mix & Match -->
+  <div class="product-card" onclick="window.location='product.html?product=mix-and-match-wall&from=backdrops'" style="cursor:pointer;">
+    <div class="product-card-img">
+      <img class="card-photo" src="photos/mix-and-match-wall.jpg" alt="" loading="lazy" onerror="this.remove()">
+      <div style="width:100%;height:100%;background:linear-gradient(90deg,#f2b8c6 50%,#8fb3ea 50%);display:flex;align-items:center;justify-content:center;">
+        <span style="font-family:'Jost',sans-serif;font-size:0.65rem;letter-spacing:0.2em;color:rgba(255,255,255,0.85);text-transform:uppercase;">Photo Coming Soon</span>
+      </div>
+    </div>
+    <div class="rent-overlay"><a href="product.html?product=mix-and-match-wall&from=backdrops" class="rent-btn">Click to Order</a></div>
+    <div class="product-info">
+      <div class="product-name">Mix &amp; Match Flower Wall</div>
+      <div class="product-price">$375 <span style="font-weight:300;font-size:0.7rem;color:var(--text-soft);">rent / day</span> &nbsp;·&nbsp; <span style="font-weight:300;font-size:0.7rem;color:var(--text-soft);">pick your colors</span></div>
     </div>
   </div>
 
@@ -612,6 +639,7 @@
   <!-- Neon: Oh Baby! -->
   <div class="product-card" onclick="window.location='product.html?product=oh-baby-neon&from=neon'" style="cursor:pointer;">
     <div class="product-card-img">
+      <img class="card-photo" src="photos/oh-baby-neon.jpg" alt="" loading="lazy" onerror="this.remove()">
       <div style="width:100%;height:100%;background:#1a1a2e;display:flex;align-items:center;justify-content:center;">
         <span style="font-family:'Great Vibes',cursive;font-size:1.4rem;color:rgba(255,255,255,0.9);text-shadow:0 0 12px rgba(255,255,255,0.6);">Oh Baby!</span>
       </div>
@@ -626,6 +654,7 @@
   <!-- Neon: Will You Marry Me? -->
   <div class="product-card" onclick="window.location='product.html?product=will-you-marry-me-neon&from=neon'" style="cursor:pointer;">
     <div class="product-card-img">
+      <img class="card-photo" src="photos/will-you-marry-me-neon.jpg" alt="" loading="lazy" onerror="this.remove()">
       <div style="width:100%;height:100%;background:#1a1a2e;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;">
         <span style="font-family:'Great Vibes',cursive;font-size:1.1rem;color:rgba(255,255,255,0.9);text-shadow:0 0 12px rgba(255,255,255,0.6);line-height:1.5;">Will You<br>Marry Me?</span>
       </div>

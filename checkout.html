@@ -988,7 +988,7 @@
             customerName: `${firstName} ${lastName}`,
             orderNumber: orderNum,
             items: cart2.map(i => ({
-              title: i.title, variant: i.variant, qty: i.qty,
+              title: i.title, variant: i.variant, notes: i.notes || '', qty: i.qty,
               pickup: i.pickup, ret: i.ret, duration: i.duration
             })),
             subtotal: subtotal2.toFixed(2),

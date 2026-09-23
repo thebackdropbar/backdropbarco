@@ -80,6 +80,27 @@
       flex-shrink: 0;
     }
     .thumb.active { border-color: var(--warm-tan); }
+    /* Mix & Match color picker */
+    .mix-options { display: flex; flex-wrap: wrap; gap: 8px; }
+    .mix-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 50px;
+      border: 1px solid rgba(201,180,154,0.5); background: transparent;
+      font-family: 'Jost', sans-serif; font-size: 0.72rem; letter-spacing: 0.06em;
+      color: var(--text-mid); cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    }
+    .mix-chip:hover { border-color: var(--warm-tan); }
+    .mix-chip:focus-visible { outline: 2px solid var(--warm-tan); outline-offset: 2px; }
+    .mix-chip[aria-pressed="true"] { border-color: var(--text-dark); background: rgba(58,46,40,0.06); color: var(--text-dark); }
+    .mix-swatch { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(58,46,40,0.15); flex-shrink: 0; }
+    .mix-hint { font-size: 0.65rem; color: var(--text-soft); margin-top: 8px; line-height: 1.6; }
+    .mix-notes {
+      width: 100%; margin-top: 12px; padding: 10px 12px; box-sizing: border-box;
+      border: 1px solid rgba(201,180,154,0.5); border-radius: 10px; background: transparent;
+      font-family: 'Jost', sans-serif; font-size: 0.78rem; color: var(--text-dark); resize: vertical; min-height: 64px;
+    }
+    .mix-notes:focus { outline: none; border-color: var(--warm-tan); }
+
     .thumb svg, .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
     .main-image-wrap {
@@ -414,6 +435,16 @@
     </div>
     -->
 
+    <!-- Mix & Match color picker — only shown for products with mixOptions -->
+    <div id="mixSection" style="display:none;">
+      <div class="variant-label" id="mixLabel">Choose your colors</div>
+      <div class="mix-options" id="mixOptions" role="group" aria-labelledby="mixLabel"></div>
+      <div class="mix-hint" id="mixHint"></div>
+      <label for="mixNotes" class="mix-hint" style="display:block;margin-top:14px;">How should we arrange them? (optional)</label>
+      <textarea id="mixNotes" class="mix-notes" maxlength="300" placeholder="e.g. Blush pink on the left half, baby blue on the right"></textarea>
+      <div class="product-divider"></div>
+    </div>
+
     <!-- Rental dates — hidden in buy mode -->
     <div id="rentalSection">
       <div class="variant-label">Rental Period</div>
@@ -622,8 +653,15 @@
         img.onload = function() {
           document.getElementById('mainImageContent').innerHTML =
             `<img src="${product.images[0]}" alt="${product.title}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`;
+          // Swap the placeholder thumbnails for this product's real photos
+          document.getElementById('thumbnailRow').innerHTML = product.images.map((src, i) =>
+            `<div class="thumb${i === 0 ? ' active' : ''}" onclick="selectImage(${i})"><img src="${src}" alt="${product.title} photo ${i + 1}"></div>`
+          ).join('');
         };
       }
+      // Mix & Match: build the color picker from products.js
+      if (product.mixOptions) setupMixPicker(product);
+
       // Neon sign add-on restriction
       if (product.addonOnly) {
         const cartItems = JSON.parse(localStorage.getItem('tbb_cart') || '[]');
@@ -653,6 +691,39 @@
       document.getElementById('mainImageContent').innerHTML =
         `<img src="${product.images[idx]}" alt="${product.title}" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`;
     }
+  }
+
+
+  // ── Mix & Match color picker
+  let mixSelected = [];
+  function setupMixPicker(product) {
+    const min = product.mixMin || 2, max = product.mixMax || product.mixOptions.length;
+    document.getElementById('mixSection').style.display = 'block';
+    const hint = document.getElementById('mixHint');
+    const defaultHint = min === max ? `Pick ${min} colors.` : `Pick ${min} to ${max} colors.`;
+    hint.textContent = defaultHint;
+    const wrap = document.getElementById('mixOptions');
+    wrap.innerHTML = product.mixOptions.map((o, i) =>
+      `<button type="button" class="mix-chip" aria-pressed="false" data-name="${o.name}">
+         <span class="mix-swatch" style="background:${o.swatch};"></span>${o.name}
+       </button>`).join('');
+    wrap.querySelectorAll('.mix-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const name = chip.dataset.name;
+        if (mixSelected.includes(name)) {
+          mixSelected = mixSelected.filter(n => n !== name);
+        } else if (mixSelected.length < max) {
+          mixSelected.push(name);
+        } else {
+          hint.textContent = `You can pick up to ${max} colors. Tap one you've chosen to remove it.`;
+          hint.style.color = '#c9705a';
+          return;
+        }
+        chip.setAttribute('aria-pressed', mixSelected.includes(name));
+        hint.textContent = mixSelected.length ? `Selected: ${mixSelected.join(' + ')}` : defaultHint;
+        hint.style.color = '';
+      });
+    });
   }
 
   // ── Quantity (max 5)
@@ -1097,7 +1168,21 @@
       document.getElementById('rental-duration').style.color = '#c9705a';
       return;
     }
-    const variant = variantBtn ? variantBtn.textContent.trim() : '';
+    let variant = variantBtn ? variantBtn.textContent.trim() : '';
+    let notes = '';
+    const mixProduct = (typeof getProduct === 'function') ? getProduct(new URLSearchParams(window.location.search).get('product') || 'default') : null;
+    if (mixProduct && mixProduct.mixOptions) {
+      const min = mixProduct.mixMin || 2;
+      if (mixSelected.length < min) {
+        const hint = document.getElementById('mixHint');
+        hint.textContent = `Please pick at least ${min} colors to mix.`;
+        hint.style.color = '#c9705a';
+        document.getElementById('mixSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      variant = 'Mix: ' + mixSelected.join(' + ');
+      notes = document.getElementById('mixNotes').value.trim();
+    }
 
     // Reset border colors
     document.getElementById('pickup-field').style.borderColor = '';
@@ -1148,7 +1233,7 @@
       // If the check fails, allow through (fail open)
     }
 
-    const item = { title, price, variant, qty, pickup, ret, duration, imgHTML, id: Date.now(), productId, productType, damageHold };
+    const item = { title, price, variant, qty, pickup, ret, duration, imgHTML, id: Date.now(), productId, productType, damageHold, notes };
 
     let cart = JSON.parse(localStorage.getItem('tbb_cart') || '[]');
     cart.push(item);

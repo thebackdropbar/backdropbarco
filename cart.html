@@ -523,6 +523,7 @@
         <div class="cart-item-details">
           <div class="cart-item-name">${item.title}</div>
           <div class="cart-item-variant">${item.variant || ''}</div>
+          ${item.notes ? `<div style="font-size:0.72rem;color:var(--text-soft);margin-top:4px;line-height:1.5;">Arrangement: ${item.notes.replace(/</g,'&lt;')}</div>` : ''}
           ${isBuy ? `` : `
           <div class="cart-item-dates">
             <div class="cart-item-date-row">

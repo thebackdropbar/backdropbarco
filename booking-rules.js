@@ -1,5 +1,7 @@
 // Pricing and date rules shared by the website and the server, so both always agree.
 (function (root) {
+  // Selling switch. false = the Buy button shows "Coming soon" and purchases are refused. true = selling is on.
+  const SALES_OPEN = false;
   const SHIPPING_CENTS = 10000; // purchases delivered outside the Bay Area
   const TURNAROUND_MS = 24 * 3600000; // time needed between two rentals of the same item
   const MAX_MONTHS_AHEAD = 12;
@@ -92,6 +94,6 @@
     return { lines, rent, buy, subtotal, rentTax, tax, shipping, total: subtotal + (tax || 0) + shipping, hold };
   }
 
-  const api = { SHIP_NOTICE, MONTHS, TURNAROUND_MS, MAX_MONTHS_AHEAD, latestPickup, clashes, neonDatesOk, parts, toDate, rentalDays, durationLabel, isBuy, inventory, normalizeZip, quote };
+  const api = { SALES_OPEN, SHIP_NOTICE, MONTHS, TURNAROUND_MS, MAX_MONTHS_AHEAD, latestPickup, clashes, neonDatesOk, parts, toDate, rentalDays, durationLabel, isBuy, inventory, normalizeZip, quote };
   if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(this);

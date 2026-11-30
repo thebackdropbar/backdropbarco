@@ -850,6 +850,12 @@
       return;
     }
 
+    if (!Rules.SALES_OPEN && cart.some(i => Rules.isBuy(i))) {
+      errorEl.textContent = 'Buying is coming soon. Please remove the purchase item from your cart to continue.';
+      errorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
     if (!Rules.neonDatesOk(cart, PRODUCTS)) {
       errorEl.textContent = "Please set your neon sign dates within your flower wall's rental dates.";
       errorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });

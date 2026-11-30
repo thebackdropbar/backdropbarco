@@ -412,7 +412,7 @@
     <div class="product-divider"></div>
 
     <!-- Quantity -->
-    <div>
+    <div id="qtyBlock">
       <div class="qty-label">Quantity</div>
       <div class="qty-wrap">
         <button class="qty-btn" onclick="changeQty(-1)">−</button>
@@ -473,6 +473,8 @@
         Free delivery within the Bay Area.<br>Shipping available across the US.<br><strong style="font-weight:400;color:var(--text-dark);">Shipment takes up to 15 weeks.</strong>
       </div>
     </div>
+
+    <div id="comingSoon" style="display:none;font-family:'Cormorant Garamond',serif;font-size:1.6rem;text-align:center;color:var(--text-dark);padding:18px 14px;background:rgba(245,238,230,0.6);border-radius:8px;border:1px solid rgba(201,180,154,0.25);">Coming soon</div>
 
     <!-- Custom date/time picker popup -->
     <div id="picker-overlay" onclick="closePicker()" style="display:none;position:fixed;inset:0;z-index:500;background:rgba(58,46,40,0.3);"></div>
@@ -610,6 +612,12 @@
       const p = (typeof getProduct === 'function') ? getProduct(new URLSearchParams(window.location.search).get('product')) : null;
       if (p && p.buyPrice) productPriceEl.innerHTML = '$' + p.buyPrice.toLocaleString() + ' <span id="priceLabel">one-time purchase</span>';
     }
+
+    // While selling is switched off, Buy shows "Coming soon" and nothing can be added
+    const soon = mode === 'buy' && !Rules.SALES_OPEN;
+    document.getElementById('comingSoon').style.display = soon ? 'block' : 'none';
+    ['productPrice', 'qtyBlock', 'addToCartBtn'].forEach(id => { document.getElementById(id).style.display = soon ? 'none' : ''; });
+    if (soon) buySection.style.display = 'none';
   }
 
   // ── Load product from catalogue
@@ -1092,6 +1100,7 @@
   async function addToCart() {
     // ── BUY mode — no dates needed
     if (currentMode === 'buy') {
+      if (!Rules.SALES_OPEN) return;
       const productId   = new URLSearchParams(window.location.search).get('product') || 'default';
       const productData = (typeof getProduct === 'function') ? getProduct(productId) : null;
       const buyPrice    = productData ? (productData.buyPrice || productData.price) : 0;

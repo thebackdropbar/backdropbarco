@@ -34,6 +34,7 @@ function readItems(raw) {
     const p = PRODUCTS[r && r.productId];
     if (!p) throw new UserError('An item in your cart is no longer available. Please remove it and add it again.');
     const mode = Rules.isBuy(r) ? 'buy' : 'rent';
+    if (mode === 'buy' && !Rules.SALES_OPEN) throw new UserError('Buying is coming soon. Please remove the purchase item from your cart.');
     if (mode === 'buy' && !p.buyPrice) throw new UserError(`${p.title} is not available to buy.`);
     const qty = Number(r.qty), max = mode === 'buy' ? 5 : Rules.inventory(p);
     if (!Number.isInteger(qty) || qty < 1 || qty > max) throw new UserError(`Only ${max} of ${p.title} can be ordered.`);

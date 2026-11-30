@@ -887,6 +887,11 @@
   function validateCartDates() {
     const cart = loadCart();
 
+    if (!Rules.SALES_OPEN && cart.some(i => Rules.isBuy(i))) {
+      alert('Buying is coming soon. Please remove the purchase item from your cart to continue.');
+      return false;
+    }
+
     // Neon sign add-on check
     const hasNeon     = cart.some(i => i.productType === 'neon' && !Rules.isBuy(i));
     const hasBackdrop = cart.some(i => i.productType !== 'neon' && !Rules.isBuy(i));

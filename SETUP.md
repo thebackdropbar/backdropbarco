@@ -45,6 +45,7 @@ b. Delete these old files (open the file > ... menu > Delete file). They stay op
 - Create the webhook again in live mode and update `STRIPE_WEBHOOK_SECRET`. Redeploy.
 
 ## Day to day
+- **Opening date.** The website takes no delivery dates before `OPENS_ON` in `booking-rules.js`. Phone bookings on admin.html are not limited.
 - **Selling is switched off.** To turn it on, change `SALES_OPEN = false` to `true` in `booking-rules.js`. Settle the purchase cancellation terms first.
 - **Phone bookings and blocked dates:** open `/admin.html` and sign in with the `ADMIN_PASSWORD` you set in Netlify (12 or more characters). The site does not take payment, place a hold or send email for these.
 - **To cancel an order yourself:** refund the rental payment **in full** in Stripe. The site then frees the dates, releases the hold and emails the customer.

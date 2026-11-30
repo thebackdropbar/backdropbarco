@@ -52,6 +52,7 @@ function readItems(raw) {
       const from = Rules.toDate(r.pickup), to = Rules.toDate(r.ret);
       if (!from || !to) throw new UserError(`Please set rental dates for ${p.title}.`);
       if (from.getTime() < Date.now() + 60 * 60000) throw new UserError(`The delivery time for ${p.title} has passed or is too soon. Please update the dates.`);
+      if (Rules.beforeOpening(from)) throw new UserError(`We are booking from ${Rules.OPENS_ON} onward. Please update the dates for ${p.title}.`);
       if (from > Rules.latestPickup()) throw new UserError(`We take bookings up to ${Rules.MAX_MONTHS_AHEAD} months ahead.`);
       if (to.getTime() - from.getTime() < 15 * 60000) throw new UserError(`The return time for ${p.title} must be after delivery.`);
       if ([r.pickup, r.ret].some(d => { const h = Rules.parts(d).h; return h < 7 || h > 21; })) throw new UserError('Delivery and return times are between 7 AM and 9 PM.');

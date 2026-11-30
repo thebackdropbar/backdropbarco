@@ -461,6 +461,7 @@
 
     <!-- Rental dates — hidden in buy mode -->
     <div id="rentalSection">
+      <div class="open-notice" hidden></div>
       <div class="variant-label">Rental Period</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px;">
         <div>
@@ -517,6 +518,7 @@
         <div style="text-align:center;font-size:0.58rem;letter-spacing:0.1em;color:var(--text-soft);padding:4px 0;">Fr</div>
         <div style="text-align:center;font-size:0.58rem;letter-spacing:0.1em;color:var(--text-soft);padding:4px 0;">Sa</div>
       </div>
+      <div class="open-notice" hidden></div>
       <div id="cal-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:16px;"></div>
       <div style="border-top:1px solid rgba(201,180,154,0.25);padding-top:14px;">
         <div style="font-size:0.6rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--text-soft);margin-bottom:10px;">Time <span style="letter-spacing:0.08em;color:rgba(169,149,137,0.7);">(PST)</span></div>
@@ -766,37 +768,43 @@
     return params.get('product') || 'default';
   }
 
-  // Fetch booked ranges for this product on load
-  async function loadAvailability() {
+  // Booked dates for one item (only items we own one of get crossed off)
+  async function fetchRanges(id) {
     try {
-      // Pass a wide date range to get all future bookings
       const now = new Date();
-      const farFuture = new Date(now.getFullYear() + 2, 11, 31).toISOString();
       const res = await fetch('/.netlify/functions/check-availability', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          product_id: getProductId(),
-          pickup_datetime: now.toISOString(),
-          return_datetime: farFuture
-        })
+        body: JSON.stringify({ product_id: id, pickup_datetime: now.toISOString(),
+          return_datetime: new Date(now.getFullYear() + 2, 11, 31).toISOString() })
       });
       const data = await res.json();
-      bookedRanges = data.bookedRanges || [];
-    } catch(e) {
-      bookedRanges = []; // fail open — don't block the picker
+      return data.bookedRanges || [];
+    } catch (e) {
+      return []; // fail open — the check at Add to Cart and checkout still applies
     }
   }
 
-  // Check if a given date falls within any booked range
+  async function loadAvailability() {
+    bookedRanges = await fetchRanges(getProductId());
+  }
+
+  // Dates already in this visitor's cart for an item we own one of
+  function cartRanges(id) {
+    if (Rules.inventory(PRODUCTS[id]) !== 1) return [];
+    return JSON.parse(localStorage.getItem('tbb_cart') || '[]')
+      .filter(i => !Rules.isBuy(i) && i.productId === id)
+      .map(i => ({ pickup: Rules.toDate(i.pickup), return: Rules.toDate(i.ret) }))
+      .filter(r => r.pickup && r.return);
+  }
+
+  // Cross off a day if this item, or any neon sign picked with it, is taken
   function isDateBooked(year, month, day) {
     const d = new Date(year, month, day);
     const dEnd = new Date(year, month, day + 1);
-    return bookedRanges.some(r => {
-      const pickup = new Date(r.pickup);
-      const ret = new Date(r.return);
-      return d < ret && dEnd > pickup;
-    });
+    const taken = [...bookedRanges, ...cartRanges(getProductId())];
+    addonSelected.forEach(id => taken.push(...(addonRanges[id] || []), ...cartRanges(id)));
+    return taken.some(r => d < new Date(r.return) && dEnd > new Date(r.pickup));
   }
 
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -886,8 +894,10 @@
       calYear  = pickupDate.y;
       calMonth = pickupDate.m;
     } else {
-      calYear  = now.getFullYear();
-      calMonth = now.getMonth();
+      // start at the first month that can be booked
+      const first = Rules.beforeOpening(now) ? new Date(Rules.OPENS_ON) : now;
+      calYear  = first.getFullYear();
+      calMonth = first.getMonth();
     }
     selectedDay = null;
     document.getElementById('picker-title').textContent = type === 'pickup' ? 'Needed By' : 'Return By';
@@ -901,6 +911,7 @@
     document.getElementById('picker-overlay').style.display = 'none';
     document.getElementById('picker-popup').style.display  = 'none';
     activePicker = null;
+    updateAddonCards();
   }
 
   function changeMonth(delta) {
@@ -961,6 +972,10 @@
 
       if (isPast || (activePicker === 'pickup' && new Date(calYear, calMonth, d) > Rules.latestPickup())) {
         cell.classList.add('disabled');
+      } else if (Rules.dayBeforeOpening(calYear, calMonth, d)) {
+        cell.classList.add('disabled');
+        cell.style.cssText += 'text-decoration:line-through;cursor:not-allowed;';
+        cell.title = 'Not open for booking yet';
       } else if (isDateBooked(calYear, calMonth, d)) {
         cell.classList.add('disabled');
         cell.style.cssText += 'text-decoration:line-through;color:rgba(201,180,154,0.5);cursor:not-allowed;';
@@ -1121,6 +1136,7 @@
 
   // Neon signs offered alongside a backdrop rental
   const addonSelected = new Set();
+  const addonRanges = {};
 
   function setupAddons() {
     const signs = Object.values(PRODUCTS).filter(p => p.type === 'neon');
@@ -1132,15 +1148,36 @@
         <span class="addon-action">Add</span>
       </button>`).join('');
     document.getElementById('addonSection').style.display = 'block';
+    signs.forEach(async p => { addonRanges[p.id] = await fetchRanges(p.id); updateAddonCards(); });
+  }
+
+  // Is this sign taken for the dates chosen so far? '' if free.
+  function addonTaken(id) {
+    const from = Rules.toDate(document.getElementById('pickup-display').textContent);
+    const to = Rules.toDate(document.getElementById('return-display').textContent);
+    if (!from || !to) return '';
+    const hit = r => Rules.clashes(r.pickup, r.return, from, to);
+    if (cartRanges(id).some(hit)) return 'In your cart for these dates';
+    return (addonRanges[id] || []).some(hit) ? 'Booked for your dates' : '';
+  }
+
+  function updateAddonCards() {
+    document.querySelectorAll('.addon-card').forEach(card => {
+      const id = card.dataset.id, on = addonSelected.has(id), taken = addonTaken(id);
+      card.setAttribute('aria-pressed', on);
+      card.querySelector('.addon-action').textContent = on ? '✓ Added' : 'Add';
+      const note = card.querySelector('.addon-price');
+      note.textContent = taken || `+$${PRODUCTS[id].price} per day`;
+      note.style.color = taken ? '#c9705a' : '';
+    });
   }
 
   function toggleAddon(id) {
-    if (!addonSelected.delete(id)) addonSelected.add(id);
-    document.querySelectorAll('.addon-card').forEach(card => {
-      const on = addonSelected.has(card.dataset.id);
-      card.setAttribute('aria-pressed', on);
-      card.querySelector('.addon-action').textContent = on ? '✓ Added' : 'Add';
-    });
+    if (!addonSelected.delete(id)) {
+      addonSelected.add(id);
+      if (addonTaken(id)) showRentalMessage('That sign is taken for your dates. Open the calendar to see the crossed-off days, or remove the sign.');
+    }
+    updateAddonCards();
   }
 
   // Returns '' if free for those dates, otherwise a message. Counts what is already in the cart.
@@ -1221,6 +1258,7 @@
       showRentalMessage('That time slot is no longer available — please select a new time.');
       return;
     }
+    if (Rules.beforeOpening(pickupDt)) { showRentalMessage(`We are booking from ${Rules.OPENS_ON} onward. Please choose a later date.`); return; }
     if (pickupDt > Rules.latestPickup()) { showRentalMessage(`We take bookings up to ${Rules.MAX_MONTHS_AHEAD} months ahead.`); return; }
     if (retDt - pickupDt < 15 * 60 * 1000) { showRentalMessage('Return time must be at least 15 minutes after pickup.'); return; }
 
@@ -1293,7 +1331,8 @@
       id: item.id + n + 1, productId: sign.id, productType: 'neon', damageHold: sign.damageHold, notes: ''
     }));
     localStorage.setItem('tbb_cart', JSON.stringify(cart));
-    [...addonSelected].forEach(toggleAddon); // so a second click doesn't add the signs again
+    addonSelected.clear(); // so a second click doesn't add the signs again
+    updateAddonCards();
 
     btn.textContent = '✓ Added to Cart';
     btn.style.background = '#7a6a60';

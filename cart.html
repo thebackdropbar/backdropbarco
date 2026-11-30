@@ -416,6 +416,7 @@
       <div class="cal-day-lbl">Th</div><div class="cal-day-lbl">Fr</div>
       <div class="cal-day-lbl">Sa</div>
     </div>
+    <div class="open-notice" hidden></div>
     <div class="cal-grid" id="cartCalGrid"></div>
     <div style="border-top:1px solid rgba(201,180,154,0.2);padding-top:14px;margin-bottom:14px;">
       <div style="font-size:0.6rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--text-soft);margin-bottom:10px;">Time</div>
@@ -660,10 +661,34 @@
   });
 
   // ── Edit Dates Modal
+  let editRanges = []; // days to cross off for the item being edited
+
+  async function loadEditRanges(idx) {
+    const cart = loadCart(), item = cart[idx];
+    editRanges = [];
+    if (Rules.inventory(PRODUCTS[item.productId]) !== 1) return;
+    const others = cart.filter((i, n) => n !== idx && !Rules.isBuy(i) && i.productId === item.productId)
+      .map(i => ({ pickup: Rules.toDate(i.pickup), return: Rules.toDate(i.ret) }));
+    editRanges = others;
+    try {
+      const now = new Date();
+      const res = await fetch('/.netlify/functions/check-availability', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ product_id: item.productId, pickup_datetime: now.toISOString(),
+          return_datetime: new Date(now.getFullYear() + 2, 11, 31).toISOString() })
+      });
+      const data = await res.json();
+      if (editItemIdx !== idx) return;
+      editRanges = others.concat(data.bookedRanges || []);
+      if (activePicker) renderCartCalendar();
+    } catch (e) { /* Update Dates still checks availability */ }
+  }
+
   function openEditModal(idx) {
     editItemIdx = idx;
     const cart = loadCart();
     const item = cart[idx];
+    loadEditRanges(idx);
     const hasPickup = item.pickup && item.pickup !== 'Select date & time';
     const hasReturn = item.ret && item.ret !== 'Select date & time';
 
@@ -700,8 +725,9 @@
   function openEditPicker(type) {
     activePicker = type;
     const pst = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
-    calYear = pst.getFullYear();
-    calMonth = pst.getMonth();
+    const first = Rules.beforeOpening(new Date()) ? new Date(Rules.OPENS_ON) : pst;
+    calYear = first.getFullYear();
+    calMonth = first.getMonth();
     selectedDay = null;
     document.getElementById('cartPickerTitle').textContent = type === 'pickup' ? 'Needed By' : 'Return By';
     document.getElementById('cartPickerOverlay').classList.add('open');
@@ -751,6 +777,11 @@
 
       if (isPast || (activePicker === 'pickup' && new Date(calYear, calMonth, d) > Rules.latestPickup())) {
         cell.classList.add('disabled');
+      } else if (Rules.dayBeforeOpening(calYear, calMonth, d) ||
+                 editRanges.some(r => new Date(calYear, calMonth, d) < new Date(r.return) && new Date(calYear, calMonth, d + 1) > new Date(r.pickup))) {
+        cell.classList.add('disabled');
+        cell.style.cssText += 'text-decoration:line-through;cursor:not-allowed;';
+        cell.title = Rules.dayBeforeOpening(calYear, calMonth, d) ? 'Not open for booking yet' : 'Already booked';
       } else {
         const isTodayCell = (calYear === ty && calMonth === tm && d === td);
 
@@ -858,6 +889,7 @@
     if (!from) return fail('Please select a pickup date.');
     if (!to) return fail('Please select a return date.');
     if (from <= new Date()) return fail('That pickup time has passed. Please choose a later one.');
+    if (Rules.beforeOpening(from)) return fail(`We are booking from ${Rules.OPENS_ON} onward.`);
     if (from > Rules.latestPickup()) return fail(`We take bookings up to ${Rules.MAX_MONTHS_AHEAD} months ahead.`);
     if (to - from < 15 * 60 * 1000) return fail('Return must be after your pickup time.');
     const idx = editItemIdx;
@@ -895,6 +927,11 @@
 
     if (!Rules.SALES_OPEN && cart.some(i => Rules.isBuy(i))) {
       alert('Buying is coming soon. Please remove the purchase item from your cart to continue.');
+      return false;
+    }
+
+    if (cart.some(i => !Rules.isBuy(i) && Rules.toDate(i.pickup) && Rules.beforeOpening(Rules.toDate(i.pickup)))) {
+      alert(`We are booking from ${Rules.OPENS_ON} onward. Please change the dates in your cart.`);
       return false;
     }
 

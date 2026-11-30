@@ -45,6 +45,7 @@ b. Delete these old files (open the file > ... menu > Delete file). They stay op
 - Create the webhook again in live mode and update `STRIPE_WEBHOOK_SECRET`. Redeploy.
 
 ## Day to day
+- **Rental agreement.** The text is in `rental-agreement.html`. If you change it, also change `AGREEMENT_VERSION` in `booking-rules.js`. Phone customers sign a printed copy.
 - **Opening date.** The website takes no delivery dates before `OPENS_ON` in `booking-rules.js`. Phone bookings on admin.html are not limited.
 - **Selling is switched off.** To turn it on, change `SALES_OPEN = false` to `true` in `booking-rules.js`. Settle the purchase cancellation terms first.
 - **Phone bookings and blocked dates:** open `/admin.html` and sign in with the `ADMIN_PASSWORD` you set in Netlify (12 or more characters). The site does not take payment, place a hold or send email for these.

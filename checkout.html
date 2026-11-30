@@ -337,11 +337,15 @@
       <div class="policy-row"><div class="policy-dot"></div><span>A <strong id="policyHoldAmount">$100 damage hold</strong> will be pre-authorized and released after safe return</span></div>
     </div>
 
+    <div style="border:2px solid var(--text-dark);border-radius:8px;padding:12px 16px;margin-bottom:12px;font-size:0.72rem;line-height:1.7;font-weight:500;color:var(--text-dark);">
+      RELEASE: To the fullest extent the law allows, you release us from claims for loss, injury or property damage arising from the rental, including claims based on our ordinary negligence. This does not cover gross negligence, willful misconduct, fraud or violation of law.
+    </div>
+
     <!-- Rental agreement checkbox -->
     <div id="agreementWrap" style="display:flex;align-items:flex-start;gap:12px;padding:16px 18px;background:white;border:1px solid rgba(201,180,154,0.3);border-radius:10px;">
       <div id="agreeBox" onclick="toggleAgreement()" style="width:18px;height:18px;min-width:18px;border:1.5px solid rgba(201,180,154,0.7);border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:1px;transition:all 0.2s;"></div>
       <label onclick="toggleAgreement()" style="font-size:0.7rem;color:var(--text-mid);line-height:1.7;cursor:pointer;">
-        I have read and agree to the <strong style="color:var(--text-dark);">cancellation policy</strong>, <strong style="color:var(--text-dark);">damage hold terms</strong>, and <strong style="color:var(--text-dark);">rental conditions</strong> outlined above. I authorize The Backdrop Bar to place the damage hold shown on this card now and, if it expires before my event, again about 2 days before delivery. I understand that full payment is charged at checkout and refunds are subject to the cancellation timeline.
+        I have read and agree to the <a href="rental-agreement.html" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:var(--text-dark);font-weight:500;">Rental Agreement</a>, including the release of liability and the cancellation policy. I authorize The Backdrop Bar to place the damage hold shown on this card now and, if it expires before my event, again about 2 days before delivery. I also authorize charges to this card for damage, loss, late return or other amounts due under section 4 that the hold does not cover, after an itemized statement and 7 days to respond. I understand that full payment is charged at checkout.
       </label>
     </div>
     <div id="agreementError" style="font-size:0.62rem;color:#c9705a;margin-top:4px;display:none;">Please agree to the rental terms before proceeding.</div>
@@ -959,6 +963,7 @@
       // The server prices the order, reserves the dates and starts the payment
       order = await call('create-order', {
         expectedTotal: currentQuote().total,
+        agreement: agreed ? Rules.AGREEMENT_VERSION : '',
         replaces: JSON.parse(sessionStorage.getItem('tbb_pending') || 'null'),
         items: cart.map(i => ({ productId: i.productId, mode: Rules.isBuy(i) ? 'buy' : 'rent', qty: i.qty,
           pickup: i.pickup, ret: i.ret, variant: i.variant, notes: i.notes })),

@@ -12,6 +12,9 @@
   const OPENS_ON = 'January 20, 2027';
   const OPEN_NOTICE = `Now booking for ${OPENS_ON} onward. Earlier dates are unavailable.`;
 
+  // Change this date whenever you change the wording of rental-agreement.html. Each order records it.
+  const AGREEMENT_VERSION = '2026-11-30';
+
   // "December 10, 2026 at 10:00 AM" (always Pacific time) -> parts
   function parts(display) {
     const m = String(display || '').match(/^(\w+) (\d{1,2}), (\d{4}) at (\d{1,2}):(\d{2}) (AM|PM)$/);
@@ -106,7 +109,7 @@
     return { lines, rent, buy, subtotal, rentTax, tax, shipping, total: subtotal + (tax || 0) + shipping, hold };
   }
 
-  const api = { OPENS_ON, OPEN_NOTICE, beforeOpening, dayBeforeOpening, SALES_OPEN, SHIP_NOTICE, MONTHS, TURNAROUND_MS, MAX_MONTHS_AHEAD, latestPickup, clashes, neonDatesOk, parts, toDate, rentalDays, durationLabel, isBuy, inventory, normalizeZip, quote };
+  const api = { AGREEMENT_VERSION, OPENS_ON, OPEN_NOTICE, beforeOpening, dayBeforeOpening, SALES_OPEN, SHIP_NOTICE, MONTHS, TURNAROUND_MS, MAX_MONTHS_AHEAD, latestPickup, clashes, neonDatesOk, parts, toDate, rentalDays, durationLabel, isBuy, inventory, normalizeZip, quote };
   if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 
   // Anything marked data-selling-only shows only while selling is switched on

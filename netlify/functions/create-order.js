@@ -84,6 +84,10 @@ exports.handler = post(async input => {
   const items = readItems(input.items);
   const hasRentals = items.some(i => i.mode === 'rent'), hasBuys = items.some(i => i.mode === 'buy');
   const customer = readCustomer(input.customer, hasRentals, hasBuys);
+  if (hasRentals) {
+    if (input.agreement !== Rules.AGREEMENT_VERSION) throw new UserError('Please refresh the page, then read and accept the Rental Agreement.');
+    customer.agreement = { version: input.agreement, acceptedAt: new Date().toISOString() };
+  }
   const rates = await ratesForOrder(customer, hasRentals, hasBuys);
   const t = Rules.quote(items, PRODUCTS, VALID_ZIPS, customer.purchaseZip, rates);
   const totals = { rent: t.rent, buy: t.buy, subtotal: t.subtotal, rentTax: t.rentTax, rates, tax: t.tax, shipping: t.shipping, total: t.total, hold: t.hold };

@@ -64,7 +64,7 @@ function confirmation(order) {
       (order.items.some(i => i.mode === 'buy') ? section('Shipping Time', Rules.SHIP_NOTICE) : '') +
       section('Your Order', itemsHtml(order)) + section('Payment', totalsHtml(t)) + hold +
       section('Details', detailsHtml(c)) +
-      section('Cancellation Policy', `10+ days before event — full refund<br>2–10 days before event — 50% refund<br>Within 48 hours — no refund<br>${t.rent ? `<a href="${manage}" style="color:#a32d2d;">View or cancel your reservation</a>` : 'Questions about a purchase? Reply to this email.'}`))
+      section('Cancellation Policy', `10+ days before event — full refund<br>2–10 days before event — 50% refund<br>Within 48 hours — no refund<br>${t.rent ? '<a href="https://backdropbarco.com/rental-agreement.html" style="color:#a32d2d;">Read the Rental Agreement you accepted</a><br>' : ''}${t.rent ? `<a href="${manage}" style="color:#a32d2d;">View or cancel your reservation</a>` : 'Questions about a purchase? Reply to this email.'}`))
   });
 }
 

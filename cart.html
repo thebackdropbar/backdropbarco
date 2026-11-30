@@ -472,7 +472,13 @@
   let calYear = now.getFullYear(), calMonth = now.getMonth(), selectedDay = null;
   let editPickupDate = null, editReturnDate = null;
 
-  function loadCart() { return JSON.parse(localStorage.getItem('tbb_cart') || '[]'); }
+  // Prices come from the catalogue, so a cart saved before a price change shows the new one
+  function loadCart() {
+    return JSON.parse(localStorage.getItem('tbb_cart') || '[]').map(i => {
+      const p = PRODUCTS[i.productId];
+      return p ? { ...i, price: Rules.isBuy(i) ? p.buyPrice : p.price } : i;
+    });
+  }
   function saveCart(cart) { localStorage.setItem('tbb_cart', JSON.stringify(cart)); }
 
   function parsePickupTime(display) {

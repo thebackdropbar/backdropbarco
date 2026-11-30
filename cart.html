@@ -736,7 +736,7 @@
         if (new Date(calYear, calMonth, d) < pd) { cell.classList.add('disabled'); grid.appendChild(cell); continue; }
       }
 
-      if (isPast) {
+      if (isPast || (activePicker === 'pickup' && new Date(calYear, calMonth, d) > Rules.latestPickup())) {
         cell.classList.add('disabled');
       } else {
         const isTodayCell = (calYear === ty && calMonth === tm && d === td);
@@ -845,6 +845,7 @@
     if (!from) return fail('Please select a pickup date.');
     if (!to) return fail('Please select a return date.');
     if (from <= new Date()) return fail('That pickup time has passed. Please choose a later one.');
+    if (from > Rules.latestPickup()) return fail(`We take bookings up to ${Rules.MAX_MONTHS_AHEAD} months ahead.`);
     if (to - from < 15 * 60 * 1000) return fail('Return must be after your pickup time.');
     const idx = editItemIdx;
     const item = loadCart()[idx];
@@ -855,7 +856,7 @@
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      if (!data.available) return fail('Sorry, this item is booked for those dates.');
+      if (!data.available) return fail('Sorry, this item is booked then. We need one day between rentals.');
     } catch (e) {
       return fail("We couldn't check availability just now. Please try again.");
     }
@@ -884,6 +885,10 @@
     const hasBackdrop = cart.some(i => i.productType !== 'neon' && !Rules.isBuy(i));
     if (hasNeon && !hasBackdrop) {
       alert('Neon signs can only be ordered with a flower wall rental. Please add a backdrop to your cart or remove the neon sign.');
+      return false;
+    }
+    if (!Rules.neonDatesOk(cart, PRODUCTS)) {
+      alert("Please set your neon sign dates within your flower wall's rental dates.");
       return false;
     }
     const missing = cart.filter(i =>

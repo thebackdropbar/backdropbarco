@@ -79,4 +79,24 @@ async function releaseStale(minutes = 30) {
   for (const order of stale) await release(order).catch(console.error);
 }
 
-module.exports = { finalize, placeHold, release, releaseStale };
+// You refunded the whole rental payment in Stripe: treat the order as cancelled by you
+async function cancelByRefund(paymentIntentId) {
+  const order = (await db(`orders?payment_intent_id=eq.${encodeURIComponent(paymentIntentId)}`))[0];
+  if (!order || order.status !== 'confirmed') return; // customer cancellations are already handled
+  const notes = ['You refunded this order in full in Stripe, so it was cancelled and the dates are open again.'];
+  if (order.hold_status === 'active') {
+    try {
+      await stripe().paymentIntents.cancel(order.hold_intent_id);
+      await updateOrder(order.order_number, { hold_status: 'released' });
+      notes.push('Damage hold released.');
+    } catch (err) {
+      console.error(err);
+      notes.push(`Could not release the damage hold. Check ${order.hold_intent_id} in Stripe.`);
+    }
+  }
+  await setBookings(order.order_number, 'cancelled');
+  await updateOrder(order.order_number, { status: 'cancelled', refund_cents: order.totals.total });
+  await email.cancellation({ ...order, totals: { ...order.totals, buy: 0 } }, order.totals.total, notes).catch(console.error);
+}
+
+module.exports = { finalize, placeHold, release, releaseStale, cancelByRefund };

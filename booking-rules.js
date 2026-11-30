@@ -1,7 +1,8 @@
 // Pricing and date rules shared by the website and the server, so both always agree.
 (function (root) {
-  const TAX_RATE = 0.09875;
   const SHIPPING_CENTS = 10000; // purchases delivered outside the Bay Area
+  const TURNAROUND_MS = 24 * 3600000; // time needed between two rentals of the same item
+  const MAX_MONTHS_AHEAD = 12;
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
   // "December 10, 2026 at 10:00 AM" (always Pacific time) -> parts
@@ -44,12 +45,32 @@
     return `Rental duration: ${n} day${n > 1 ? 's' : ''}`;
   }
 
+  // Latest delivery date that can be booked
+  function latestPickup() {
+    const d = new Date();
+    d.setMonth(d.getMonth() + MAX_MONTHS_AHEAD);
+    return d;
+  }
+
+  // Do two rentals of one item clash, counting the turnaround time between them?
+  const clashes = (from1, to1, from2, to2) =>
+    new Date(from1) - 0 < new Date(to2) - 0 + TURNAROUND_MS && new Date(from2) - 0 < new Date(to1) - 0 + TURNAROUND_MS;
+
+  // Every rented neon sign must fall within the dates of a rented wall
+  function neonDatesOk(items, products) {
+    const day = d => { const p = parts(d); return p ? Date.UTC(p.y, p.m, p.d) : NaN; };
+    const rentals = items.filter(i => !isBuy(i));
+    const isNeon = i => (products[i.productId] || {}).type === 'neon';
+    return rentals.filter(isNeon).every(n => rentals.some(w => !isNeon(w) && day(w.pickup) <= day(n.pickup) && day(w.ret) >= day(n.ret)));
+  }
+
   const isBuy = item => item.purchaseType === 'buy' || item.mode === 'buy';
   const inventory = product => (product && product.inventory) || 1;
   const normalizeZip = zip => { const m = String(zip || '').trim().match(/^(\d{5})(-?\d{4})?$/); return m ? m[1] : ''; };
 
   // All money in cents. Prices always come from the catalogue, never from the cart.
-  function quote(items, products, validZips, purchaseZip) {
+  // rates = { rent, buy } as decimals for the delivery addresses; tax is null until they are known
+  function quote(items, products, validZips, purchaseZip, rates) {
     let rent = 0, buy = 0, hold = 0;
     const lines = items.map(item => {
       const p = products[item.productId];
@@ -63,12 +84,13 @@
       return { unit, qty, days, cents, buying };
     });
     const subtotal = rent + buy;
-    const tax = Math.round(subtotal * TAX_RATE);
+    const rentTax = rates ? Math.round(rent * rates.rent) : null;
+    const tax = rates ? rentTax + Math.round(buy * rates.buy) : null;
     const zip = normalizeZip(purchaseZip);
     const shipping = buy > 0 && zip && !validZips.has(zip) ? SHIPPING_CENTS : 0;
-    return { lines, rent, buy, subtotal, tax, shipping, total: subtotal + tax + shipping, hold };
+    return { lines, rent, buy, subtotal, rentTax, tax, shipping, total: subtotal + (tax || 0) + shipping, hold };
   }
 
-  const api = { TAX_RATE, MONTHS, parts, toDate, rentalDays, durationLabel, isBuy, inventory, normalizeZip, quote };
+  const api = { MONTHS, TURNAROUND_MS, MAX_MONTHS_AHEAD, latestPickup, clashes, neonDatesOk, parts, toDate, rentalDays, durationLabel, isBuy, inventory, normalizeZip, quote };
   if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(this);

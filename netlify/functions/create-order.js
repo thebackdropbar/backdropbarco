@@ -2,6 +2,7 @@
 const crypto = require('crypto');
 const { PRODUCTS, VALID_ZIPS, Rules, UserError, stripe, db, q, getOrder, updateOrder, setBookings, post } = require('../lib/core');
 const { release, releaseStale } = require('../lib/orders');
+const { ratesForOrder } = require('../lib/tax');
 
 const text = (v, max = 200) => String(v == null ? '' : v).trim().slice(0, max);
 
@@ -49,6 +50,7 @@ function readItems(raw) {
       const from = Rules.toDate(r.pickup), to = Rules.toDate(r.ret);
       if (!from || !to) throw new UserError(`Please set rental dates for ${p.title}.`);
       if (from.getTime() < Date.now() + 60 * 60000) throw new UserError(`The delivery time for ${p.title} has passed or is too soon. Please update the dates.`);
+      if (from > Rules.latestPickup()) throw new UserError(`We take bookings up to ${Rules.MAX_MONTHS_AHEAD} months ahead.`);
       if (to.getTime() - from.getTime() < 15 * 60000) throw new UserError(`The return time for ${p.title} must be after delivery.`);
       if ([r.pickup, r.ret].some(d => { const h = Rules.parts(d).h; return h < 7 || h > 21; })) throw new UserError('Delivery and return times are between 7 AM and 9 PM.');
       Object.assign(item, { pickup: r.pickup, ret: r.ret, duration: Rules.durationLabel(r.pickup, r.ret), from: from.toISOString(), to: to.toISOString() });
@@ -59,6 +61,7 @@ function readItems(raw) {
   if (rentals.some(i => PRODUCTS[i.productId].type === 'neon') && !rentals.some(i => PRODUCTS[i.productId].type !== 'neon')) {
     throw new UserError('Neon signs can only be rented together with a flower wall rental.');
   }
+  if (!Rules.neonDatesOk(items, PRODUCTS)) throw new UserError("Please set your neon sign dates within your flower wall's rental dates.");
   return items;
 }
 
@@ -66,9 +69,10 @@ function readItems(raw) {
 async function reserve(orderNumber, email, items) {
   const rows = [];
   for (const item of items.filter(i => i.mode === 'rent')) {
-    const taken = await db(`bookings?product_id=eq.${q(item.productId)}&status=in.(pending,confirmed)&pickup_datetime=lt.${q(item.to)}&return_datetime=gt.${q(item.from)}&select=unit`);
-    const used = new Set(taken.map(b => b.unit));
-    rows.filter(r => r.product_id === item.productId && r.pickup_datetime < item.to && r.return_datetime > item.from).forEach(r => used.add(r.unit));
+    const taken = await db(`bookings?product_id=eq.${q(item.productId)}&status=in.(pending,confirmed)&select=unit,pickup_datetime,return_datetime`);
+    const clash = b => Rules.clashes(b.pickup_datetime, b.return_datetime, item.from, item.to);
+    const used = new Set(taken.filter(clash).map(b => b.unit));
+    rows.filter(r => r.product_id === item.productId && clash(r)).forEach(r => used.add(r.unit));
     let unit = 1;
     for (let n = 0; n < item.qty; n++) {
       while (used.has(unit)) unit++;
@@ -102,11 +106,12 @@ exports.handler = post(async input => {
   const items = readItems(input.items);
   const hasRentals = items.some(i => i.mode === 'rent'), hasBuys = items.some(i => i.mode === 'buy');
   const customer = readCustomer(input.customer, hasRentals, hasBuys);
-  const t = Rules.quote(items, PRODUCTS, VALID_ZIPS, customer.purchaseZip);
-  const totals = { rent: t.rent, buy: t.buy, subtotal: t.subtotal, tax: t.tax, shipping: t.shipping, total: t.total, hold: t.hold };
+  const rates = await ratesForOrder(customer, hasRentals, hasBuys);
+  const t = Rules.quote(items, PRODUCTS, VALID_ZIPS, customer.purchaseZip, rates);
+  const totals = { rent: t.rent, buy: t.buy, subtotal: t.subtotal, rentTax: t.rentTax, rates, tax: t.tax, shipping: t.shipping, total: t.total, hold: t.hold };
 
   // The page must never show one amount and charge another
-  if (Number(input.expectedTotal) !== totals.total) throw new UserError('Prices have changed. Please refresh the page and check your total.', 409);
+  if (Number(input.expectedTotal) !== totals.total) throw new UserError('Your total has changed. Please refresh the page and check it before paying.', 409);
 
   const orderNumber = 'TBB-' + crypto.randomBytes(5).toString('hex').toUpperCase();
   const token = crypto.randomBytes(24).toString('hex');

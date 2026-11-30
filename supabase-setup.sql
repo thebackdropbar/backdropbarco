@@ -16,8 +16,11 @@ alter table bookings alter column return_datetime type timestamptz using return_
 
 -- The database itself refuses to book the same unit twice for overlapping times
 alter table bookings drop constraint if exists bookings_no_overlap;
+-- A booking blocks its item until 24 hours after return (turnaround time)
+create or replace function tbb_blocked(a timestamptz, b timestamptz) returns tstzrange
+  language sql immutable as $$ select tstzrange(a, b + interval '24 hours') $$;
 alter table bookings add constraint bookings_no_overlap exclude using gist (
-  product_id with =, unit with =, tstzrange(pickup_datetime, return_datetime) with &&
+  product_id with =, unit with =, tbb_blocked(pickup_datetime, return_datetime) with &&
 ) where (status in ('pending', 'confirmed'));
 
 create table if not exists orders (

@@ -42,7 +42,7 @@ ${i.variant ? `${esc(i.variant)} · ` : ''}Qty ${esc(i.qty)}${i.mode === 'buy' ?
 ${i.notes ? `<br>Arrangement: ${esc(i.notes)}` : ''}
 ${i.mode === 'buy' ? '' : `<br>Needed: ${esc(i.pickup)}<br>Return: ${esc(i.ret)}<br>${esc(i.duration)}`}</div>`).join('');
 
-const totalsHtml = t => `Subtotal: ${money(t.subtotal)}<br>CA Sales Tax (9.875%): ${money(t.tax)}<br>${t.shipping ? `Shipping: ${money(t.shipping)}<br>` : ''}<strong style="color:#3a2e28;">Total paid: ${money(t.total)}</strong>`;
+const totalsHtml = t => `Subtotal: ${money(t.subtotal)}<br>Sales tax: ${money(t.tax)}<br>${t.shipping ? `Shipping: ${money(t.shipping)}<br>` : ''}<strong style="color:#3a2e28;">Total paid: ${money(t.total)}</strong>`;
 
 const detailsHtml = c => `<strong style="color:#3a2e28;">${esc(c.firstName)} ${esc(c.lastName)}</strong><br>
 ${c.address ? `Delivery: ${esc(c.address)}, ${esc(c.city)}, CA ${esc(c.zip)}<br>` : ''}

@@ -929,7 +929,7 @@
         if (cd < pd) { cell.classList.add('disabled'); grid.appendChild(cell); continue; }
       }
 
-      if (isPast) {
+      if (isPast || (activePicker === 'pickup' && new Date(calYear, calMonth, d) > Rules.latestPickup())) {
         cell.classList.add('disabled');
       } else if (isDateBooked(calYear, calMonth, d)) {
         cell.classList.add('disabled');
@@ -1142,6 +1142,7 @@
       showRentalMessage('That time slot is no longer available — please select a new time.');
       return;
     }
+    if (pickupDt > Rules.latestPickup()) { showRentalMessage(`We take bookings up to ${Rules.MAX_MONTHS_AHEAD} months ahead.`); return; }
     if (retDt - pickupDt < 15 * 60 * 1000) { showRentalMessage('Return time must be at least 15 minutes after pickup.'); return; }
 
     // Validate variant is selected if variant buttons exist
@@ -1185,7 +1186,7 @@
 
     // ── Check availability, counting what is already in the cart for overlapping dates
     const inCart = JSON.parse(localStorage.getItem('tbb_cart') || '[]')
-      .filter(i => !Rules.isBuy(i) && i.productId === productId && Rules.toDate(i.pickup) < retDt && Rules.toDate(i.ret) > pickupDt)
+      .filter(i => !Rules.isBuy(i) && i.productId === productId && Rules.clashes(Rules.toDate(i.pickup), Rules.toDate(i.ret), pickupDt, retDt))
       .reduce((n, i) => n + i.qty, 0);
     const btn = document.querySelector('.add-to-cart-btn');
     btn.textContent = 'Checking availability…';
@@ -1201,7 +1202,7 @@
       const data = await availRes.json();
       if (!availRes.ok) throw new Error(data.error);
       if (!data.available) {
-        problem = data.remaining <= 0 ? 'Sorry, this item is fully booked for those dates.'
+        problem = data.remaining <= 0 ? 'Sorry, this item is booked then. We need one day between rentals.'
           : inCart ? 'This item is already in your cart for those dates.'
           : `Only ${data.remaining} available for those dates.`;
       }

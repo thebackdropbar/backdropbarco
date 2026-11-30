@@ -6,8 +6,8 @@ exports.handler = post(async ({ product_id, pickup_datetime, return_datetime, qt
   const from = new Date(pickup_datetime), to = new Date(return_datetime);
   if (isNaN(from) || isNaN(to) || to <= from) throw new UserError('Please choose valid dates.');
 
-  const bookings = await db(`bookings?product_id=eq.${q(product_id)}&status=in.(pending,confirmed)&return_datetime=gt.${q(new Date().toISOString())}&select=pickup_datetime,return_datetime`);
-  const overlapping = bookings.filter(b => new Date(b.pickup_datetime) < to && new Date(b.return_datetime) > from);
+  const bookings = await db(`bookings?product_id=eq.${q(product_id)}&status=in.(pending,confirmed)&return_datetime=gt.${q(new Date(Date.now() - Rules.TURNAROUND_MS).toISOString())}&select=pickup_datetime,return_datetime`);
+  const overlapping = bookings.filter(b => Rules.clashes(b.pickup_datetime, b.return_datetime, from, to));
   const stock = Rules.inventory(product);
   const remaining = Math.max(0, stock - overlapping.length);
 

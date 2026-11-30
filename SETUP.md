@@ -9,7 +9,7 @@ If it reports an error about conflicting rows, there are overlapping test bookin
 ## 2. Stripe webhook (test mode)
 Developers > Webhooks > Add endpoint
 - URL: `https://backdropbarco.com/.netlify/functions/stripe-webhook`
-- Event: `payment_intent.succeeded`
+- Events: `payment_intent.succeeded` and `charge.refunded`
 
 Copy the signing secret (starts `whsec_`).
 
@@ -45,6 +45,7 @@ b. Delete these old files (open the file > ... menu > Delete file). They stay op
 - Create the webhook again in live mode and update `STRIPE_WEBHOOK_SECRET`. Redeploy.
 
 ## Day to day
+- **To cancel an order yourself:** refund the rental payment **in full** in Stripe. The site then frees the dates, releases the hold and emails the customer.
 - **After each return:** in Stripe, open "Damage hold — TBB-..." and Cancel it (release) or Capture (for damage).
   It is not released automatically when items come back; left alone it only expires.
 - **"ACTION NEEDED" emails:** a hold failed; contact the customer before delivery.

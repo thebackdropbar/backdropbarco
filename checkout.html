@@ -510,11 +510,62 @@
   let orderTotalCached = 0, holdCached = 0;
 
   // Same calculation the server uses, with prices from the catalogue
+  let taxRates = null, taxKey = '', taxMessage = '';
   function currentQuote() {
     const zipEl = document.getElementById('purchaseZip');
-    return Rules.quote(cart, PRODUCTS, VALID_ZIPS, zipEl ? zipEl.value : '');
+    return Rules.quote(cart, PRODUCTS, VALID_ZIPS, zipEl ? zipEl.value : '', taxRates);
+  }
+
+  // ── Sales tax depends on the delivery address
+  function taxRequest() {
+    const val = id => document.getElementById(id).value.trim();
+    const hasRentals = cart.some(i => !Rules.isBuy(i)), hasBuys = cart.some(i => Rules.isBuy(i));
+    const customer = {};
+    ['address', 'city', 'zip', 'purchaseAddress', 'purchaseCity', 'purchaseState', 'purchaseZip'].forEach(id => { customer[id] = val(id); });
+    const ready = cart.length > 0
+      && (!hasRentals || (customer.address && customer.city && VALID_ZIPS.has(Rules.normalizeZip(customer.zip))))
+      && (!hasBuys || (customer.purchaseAddress && customer.purchaseCity && customer.purchaseState.length === 2 && Rules.normalizeZip(customer.purchaseZip)));
+    return ready ? { customer, hasRentals, hasBuys } : null;
+  }
+
+  let taxPromise = Promise.resolve();
+  // Asks once per address; a failed lookup is retried only when the customer taps Pay
+  function refreshTax(retry) {
+    const body = taxRequest();
+    const key = body ? JSON.stringify(body) : '';
+    if (key === taxKey && !(retry && taxMessage)) return taxPromise;
+    taxKey = key; taxRates = null; taxMessage = '';
+    taxPromise = lookUpTax(body, key);
+    return taxPromise;
+  }
+
+  async function lookUpTax(body, key) {
+    renderSummary();
+    if (!body) return;
+    try {
+      const res = await fetch('/.netlify/functions/tax-rate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: key });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      if (key !== taxKey) return; // the address changed while we were asking
+      taxRates = data;
+    } catch (e) {
+      if (key !== taxKey) return;
+      taxMessage = e.message || "We couldn't calculate sales tax just now.";
+    }
+    renderSummary();
   }
   const dollars = cents => '$' + (cents / 100).toFixed(2);
+
+  // What cancelling would actually return, given how soon the event is
+  function refundNotice() {
+    const pickups = cart.filter(i => !Rules.isBuy(i)).map(i => Rules.toDate(i.pickup)).filter(Boolean);
+    if (!pickups.length) return '';
+    const hours = (Math.min(...pickups) - Date.now()) / 3600000;
+    const text = hours >= 240 ? '✓ &nbsp;Full refund of your rental if cancelled 10+ days before your event'
+      : hours >= 48 ? 'Your event is less than 10 days away: cancelling refunds 50% of the rental.'
+      : 'Your event is less than 48 hours away: this rental is non-refundable.';
+    return `<div id="refundNotice" style="margin-top:10px;padding:10px 12px;background:rgba(29,158,117,0.07);border:1px solid rgba(29,158,117,0.2);border-radius:8px;font-size:0.62rem;color:#0f6e56;line-height:1.7;">${text}</div>`;
+  }
 
   function renderSummary() {
     const itemsEl   = document.getElementById('summaryItems');
@@ -611,20 +662,20 @@
 
     rowsEl.innerHTML = `
       <div class="summary-row"><span>Subtotal</span><span>${dollars(quote.subtotal)}</span></div>
-      <div class="summary-row"><span>CA Sales Tax (9.875%)</span><span>${dollars(quote.tax)}</span></div>
+      <div class="summary-row"><span>Sales Tax</span><span>${quote.tax === null ? 'Enter your address' : dollars(quote.tax)}</span></div>
+      ${taxMessage ? '<div id="taxMessage" style="font-size:0.62rem;color:#c9705a;"></div>' : ''}
       ${quote.shipping > 0 ? `<div class="summary-row"><span>Shipping</span><span>${dollars(quote.shipping)}</span></div>` : ''}
-      <div class="summary-row total" style="margin-top:8px;"><strong>Total Due Today</strong><strong>${dollars(quote.total)}</strong></div>
-      <div style="margin-top:10px;padding:10px 12px;background:rgba(29,158,117,0.07);border:1px solid rgba(29,158,117,0.2);border-radius:8px;font-size:0.62rem;color:#0f6e56;line-height:1.7;">
-        ✓ &nbsp;Fully refundable if cancelled 10+ days before your event
-      </div>
+      <div class="summary-row total" style="margin-top:8px;"><strong>${quote.tax === null ? 'Total before tax' : 'Total Due Today'}</strong><strong>${dollars(quote.total)}</strong></div>
+      ${refundNotice()}
       ${quote.hold > 0 ? `
       <div style="margin-top:8px;padding:10px 12px;background:rgba(245,238,230,0.6);border:1px solid rgba(201,180,154,0.25);border-radius:8px;font-size:0.62rem;color:var(--text-soft);line-height:1.7;">
         A <strong style="color:var(--text-mid);">${dollars(quote.hold)} damage hold</strong> will be pre-authorized on your card today (not a charge) and released after safe return of all items. If it would expire before your event, we place it again about 2 days before delivery.
       </div>` : ''}`;
 
-    if (depositEl) depositEl.textContent = dollars(quote.total);
+    if (taxMessage) document.getElementById('taxMessage').textContent = taxMessage;
+    if (depositEl) depositEl.textContent = quote.tax === null ? dollars(quote.total) + ' + tax' : dollars(quote.total);
     orderTotalCached = quote.total;
-    document.getElementById('payBtn').textContent = `Pay ${dollars(quote.total)} Now`;
+    document.getElementById('payBtn').textContent = quote.tax === null ? 'Pay Now' : `Pay ${dollars(quote.total)} Now`;
     const policyHold = document.getElementById('policyHoldAmount');
     if (policyHold) policyHold.textContent = dollars(quote.hold) + ' damage hold';
   }
@@ -709,6 +760,7 @@
   }
 
   renderSummary();
+  setInterval(() => refreshTax(), 800); // also catches addresses filled in by autocomplete
 
 
   // ── Delivery area (list lives in zips.js)
@@ -794,6 +846,12 @@
       return;
     }
 
+    if (!Rules.neonDatesOk(cart, PRODUCTS)) {
+      errorEl.textContent = "Please set your neon sign dates within your flower wall's rental dates.";
+      errorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
     const firstName = document.getElementById('firstName').value.trim();
     const lastName  = document.getElementById('lastName').value.trim();
     const email     = document.getElementById('email').value.trim();
@@ -863,6 +921,12 @@
     }
 
     if (!cart.length) { errorEl.textContent = 'Your cart is empty.'; return; }
+
+    // The customer must have seen the total, with tax, before being charged it
+    const shownTotal = taxRates ? orderTotalCached : null;
+    await refreshTax(true);
+    if (!taxRates) { errorEl.textContent = taxMessage || 'Calculating sales tax. Please tap Pay again in a moment.'; return; }
+    if (shownTotal !== orderTotalCached) { errorEl.textContent = 'Sales tax has been added. Please check your total, then tap Pay again.'; return; }
 
     btn.disabled = true;
     btn.textContent = 'Processing...';

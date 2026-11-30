@@ -109,6 +109,11 @@
   const api = { OPENS_ON, OPEN_NOTICE, beforeOpening, dayBeforeOpening, SALES_OPEN, SHIP_NOTICE, MONTHS, TURNAROUND_MS, MAX_MONTHS_AHEAD, latestPickup, clashes, neonDatesOk, parts, toDate, rentalDays, durationLabel, isBuy, inventory, normalizeZip, quote };
   if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 
+  // Anything marked data-selling-only shows only while selling is switched on
+  if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', () => {
+    if (SALES_OPEN) document.querySelectorAll('[data-selling-only]').forEach(el => { el.style.display = ''; });
+  });
+
   // Fill in every <div class="open-notice"> until the opening date
   if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', () => {
     if (!beforeOpening(new Date())) return;

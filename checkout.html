@@ -206,8 +206,6 @@
     <p style="font-size:0.75rem;color:#7a6a60;line-height:1.8;margin-bottom:24px;">We proudly serve the greater Bay Area. Your location appears to be outside our standard delivery area — but we'd love to find a way to make it work. Please reach out and we'll see what we can do.</p>
     <div style="display:flex;flex-direction:column;gap:10px;">
       <a href="mailto:info@backdropbarco.com" style="display:block;padding:13px;background:#3a2e28;color:white;border-radius:8px;text-decoration:none;font-size:0.7rem;letter-spacing:0.18em;text-transform:uppercase;">Email Us</a>
-      <a href="tel:+10000000000" style="display:block;padding:13px;background:#3a2e28;color:white;border-radius:8px;text-decoration:none;font-size:0.7rem;letter-spacing:0.18em;text-transform:uppercase;">Call Us</a>
-      <a href="sms:+10000000000" style="display:block;padding:13px;background:#3a2e28;color:white;border-radius:8px;text-decoration:none;font-size:0.7rem;letter-spacing:0.18em;text-transform:uppercase;">Text Us</a>
     </div>
   </div>
 </div>
@@ -342,7 +340,7 @@
     <div id="agreementWrap" style="display:flex;align-items:flex-start;gap:12px;padding:16px 18px;background:white;border:1px solid rgba(201,180,154,0.3);border-radius:10px;">
       <div id="agreeBox" onclick="toggleAgreement()" style="width:18px;height:18px;min-width:18px;border:1.5px solid rgba(201,180,154,0.7);border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:1px;transition:all 0.2s;"></div>
       <label onclick="toggleAgreement()" style="font-size:0.7rem;color:var(--text-mid);line-height:1.7;cursor:pointer;">
-        I have read and agree to the <strong style="color:var(--text-dark);">cancellation policy</strong>, <strong style="color:var(--text-dark);">damage hold terms</strong>, and <strong style="color:var(--text-dark);">rental conditions</strong> outlined above. I understand that full payment is charged at checkout and refunds are subject to the cancellation timeline.
+        I have read and agree to the <strong style="color:var(--text-dark);">cancellation policy</strong>, <strong style="color:var(--text-dark);">damage hold terms</strong>, and <strong style="color:var(--text-dark);">rental conditions</strong> outlined above. I authorize The Backdrop Bar to place the damage hold shown on this card now and, if it expires before my event, again about 2 days before delivery. I understand that full payment is charged at checkout and refunds are subject to the cancellation timeline.
       </label>
     </div>
     <div id="agreementError" style="font-size:0.62rem;color:#c9705a;margin-top:4px;display:none;">Please agree to the rental terms before proceeding.</div>
@@ -368,6 +366,9 @@
 
 </div>
 
+<script src="products.js"></script>
+<script src="zips.js"></script>
+<script src="booking-rules.js"></script>
 <script>
   // ── Address autocomplete — prefix match on typed characters
   let suggestTimer = null;
@@ -504,24 +505,16 @@
     if (sectionErr && e.complete) sectionErr.remove();
   });
 
-  // ── Tax rate for Bay Area CA (~9.875% average)
-  const TAX_RATE = 0.09875;
-
-  // ── Load cart first — must be before calcDamageHold
+  // ── Load cart
   const cart = JSON.parse(localStorage.getItem('tbb_cart') || '[]');
+  let orderTotalCached = 0, holdCached = 0;
 
-  // Dynamic damage hold: only rental items — $100 per backdrop, $50 per neon sign, $0 for purchases
-  function calcDamageHold(cartItems) {
-    let hold = 0;
-    cartItems.forEach(item => {
-      if (item.purchaseType === 'buy') return; // purchases have no damage hold
-      if (item.productType === 'neon') hold += 50;
-      else hold += 100;
-    });
-    return hold;
+  // Same calculation the server uses, with prices from the catalogue
+  function currentQuote() {
+    const zipEl = document.getElementById('purchaseZip');
+    return Rules.quote(cart, PRODUCTS, VALID_ZIPS, zipEl ? zipEl.value : '');
   }
-  const DAMAGE_HOLD = calcDamageHold(cart);
-  let orderTotalCached = 0;
+  const dollars = cents => '$' + (cents / 100).toFixed(2);
 
   function renderSummary() {
     const itemsEl   = document.getElementById('summaryItems');
@@ -538,16 +531,18 @@
       return;
     }
 
-    let subtotal = 0;
+    let quote;
+    try { quote = currentQuote(); }
+    catch (e) {
+      itemsEl.textContent = e.message;
+      document.getElementById('payBtn').disabled = true;
+      return;
+    }
 
-    cart.forEach(function(item) {
-      const isBuy  = item.purchaseType === 'buy';
-      const daysMatch = (!isBuy && item.duration) ? item.duration.match(/(\d+)\s*day/) : null;
-      const days   = isBuy ? 1 : (daysMatch ? parseInt(daysMatch[1]) : 1);
-      const price  = parseFloat(item.price) || 0;
-      const qty    = parseInt(item.qty) || 1;
-      const itemTotal = price * qty * days;
-      subtotal += itemTotal;
+    cart.forEach(function(item, idx) {
+      const line = quote.lines[idx];
+      const isBuy = line.buying, days = line.days, qty = line.qty;
+      const price = line.unit / 100, itemTotal = line.cents / 100;
 
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid rgba(201,180,154,0.15);';
@@ -612,25 +607,26 @@
       itemsEl.appendChild(row);
     });
 
-    const tax        = subtotal * TAX_RATE;
-    const orderTotal = subtotal + tax + shippingFee;
+    holdCached = quote.hold;
 
     rowsEl.innerHTML = `
-      <div class="summary-row"><span>Subtotal</span><span>$${subtotal.toFixed(2)}</span></div>
-      <div class="summary-row"><span>CA Sales Tax (9.875%)</span><span>$${tax.toFixed(2)}</span></div>
-      ${shippingFee > 0 ? `<div class="summary-row"><span>Shipping</span><span>$${shippingFee.toFixed(2)}</span></div>` : ''}
-      <div class="summary-row total" style="margin-top:8px;"><strong>Total Due Today</strong><strong>$${orderTotal.toFixed(2)}</strong></div>
+      <div class="summary-row"><span>Subtotal</span><span>${dollars(quote.subtotal)}</span></div>
+      <div class="summary-row"><span>CA Sales Tax (9.875%)</span><span>${dollars(quote.tax)}</span></div>
+      ${quote.shipping > 0 ? `<div class="summary-row"><span>Shipping</span><span>${dollars(quote.shipping)}</span></div>` : ''}
+      <div class="summary-row total" style="margin-top:8px;"><strong>Total Due Today</strong><strong>${dollars(quote.total)}</strong></div>
       <div style="margin-top:10px;padding:10px 12px;background:rgba(29,158,117,0.07);border:1px solid rgba(29,158,117,0.2);border-radius:8px;font-size:0.62rem;color:#0f6e56;line-height:1.7;">
         ✓ &nbsp;Fully refundable if cancelled 10+ days before your event
       </div>
-      ${DAMAGE_HOLD > 0 ? `
+      ${quote.hold > 0 ? `
       <div style="margin-top:8px;padding:10px 12px;background:rgba(245,238,230,0.6);border:1px solid rgba(201,180,154,0.25);border-radius:8px;font-size:0.62rem;color:var(--text-soft);line-height:1.7;">
-        A <strong style="color:var(--text-mid);">$${DAMAGE_HOLD.toFixed(2)} damage hold</strong> will be pre-authorized on your card — fully refundable upon safe return of all items within 5–7 days.
+        A <strong style="color:var(--text-mid);">${dollars(quote.hold)} damage hold</strong> will be pre-authorized on your card today (not a charge) and released after safe return of all items. If it would expire before your event, we place it again about 2 days before delivery.
       </div>` : ''}`;
 
-    if (depositEl) depositEl.textContent = '$' + orderTotal.toFixed(2);
-    orderTotalCached = orderTotal;
-    document.getElementById('payBtn').textContent = `Pay $${orderTotal.toFixed(2)} Now`;
+    if (depositEl) depositEl.textContent = dollars(quote.total);
+    orderTotalCached = quote.total;
+    document.getElementById('payBtn').textContent = `Pay ${dollars(quote.total)} Now`;
+    const policyHold = document.getElementById('policyHoldAmount');
+    if (policyHold) policyHold.textContent = dollars(quote.hold) + ' damage hold';
   }
 
   function isWithin48Hours() {
@@ -656,27 +652,18 @@
   if (purchaseBlock) purchaseBlock.style.display = hasPurchases ? 'block' : 'none';
 
   // ── Shipping fee logic
-  let shippingFee = 0;
   const US_STATE_PATTERN = /^[A-Za-z]{2}$/;
 
-  function checkPurchaseShipping(zip) {
+  function checkPurchaseShipping(value) {
     const note = document.getElementById('purchaseShippingNote');
-    if (!zip || zip.length < 5) { note.style.display = 'none'; shippingFee = 0; renderSummary(); return; }
-    if (VALID_ZIPS.has(zip.trim())) {
-      shippingFee = 0;
-      note.style.display = 'block';
-      note.style.background = 'rgba(29,158,117,0.07)';
-      note.style.border = '1px solid rgba(29,158,117,0.2)';
-      note.style.color = '#0f6e56';
-      note.textContent = '✓ Free same-day Bay Area delivery';
-    } else {
-      shippingFee = 100;
-      note.style.display = 'block';
-      note.style.background = 'rgba(245,238,230,0.6)';
-      note.style.border = '1px solid rgba(201,180,154,0.25)';
-      note.style.color = 'var(--text-soft)';
-      note.textContent = 'Shipping will be arranged for your delivery location';
-    }
+    const zip = Rules.normalizeZip(value);
+    if (!zip) { note.style.display = 'none'; renderSummary(); return; }
+    const local = VALID_ZIPS.has(zip);
+    note.style.display = 'block';
+    note.style.background = local ? 'rgba(29,158,117,0.07)' : 'rgba(245,238,230,0.6)';
+    note.style.border = local ? '1px solid rgba(29,158,117,0.2)' : '1px solid rgba(201,180,154,0.25)';
+    note.style.color = local ? '#0f6e56' : 'var(--text-soft)';
+    note.textContent = local ? '✓ Free same-day Bay Area delivery' : '$100 shipping applies to your delivery location';
     renderSummary();
   }
 
@@ -722,49 +709,10 @@
   }
 
   renderSummary();
-  // Update policy text with dynamic hold amount
-  const policyHold = document.getElementById('policyHoldAmount');
-  if (policyHold) policyHold.textContent = '$' + DAMAGE_HOLD.toFixed(0) + ' damage hold';
 
 
-  // ── Bay Area ZIP codes only (within ~50 miles of Fremont)
-  const VALID_ZIPS = new Set([
-    '94536','94537','94538','94539','94555',
-    '94541','94542','94543','94544','94545','94546',
-    '94601','94602','94603','94604','94605','94606','94607','94608','94609',
-    '94610','94611','94612','94613','94618','94619','94621',
-    '94701','94702','94703','94704','94705','94706','94707','94708','94709','94710','94720',
-    '94577','94578','94579','94580','94587','94560',
-    '94501','94502',
-    '95035','95036',
-    '95101','95110','95112','95113','95116','95117','95118','95119','95120',
-    '95121','95122','95123','95124','95125','95126','95127','95128','95129',
-    '95130','95131','95132','95133','95134','95135','95136','95138','95139','95148',
-    '95050','95051','95052','95053','95054','95055',
-    '94085','94086','94087','94088','94089',
-    '94040','94041','94042','94043',
-    '94301','94302','94303','94304','94305','94306',
-    '94061','94062','94063','94064','94065',
-    '94401','94402','94403','94404',
-    '94010','94030','94066','94080',
-    '94014','94015','94016','94017',
-    '94102','94103','94104','94105','94107','94108','94109','94110','94111',
-    '94112','94114','94115','94116','94117','94118','94121','94122','94123',
-    '94124','94127','94129','94130','94131','94132','94133','94134','94158',
-    '94568','94566','94550','94551',
-    '94582','94583','94526',
-    '94595','94596','94597','94598',
-    '94518','94519','94520','94521','94522','94523',
-    '94801','94802','94803','94804','94805','94806',
-    '94509','94531','94565','94513',
-    '94556','94563','94549',
-    '95014','95015','95008','95009',
-    '95030','95031','95032',
-    '94022','94023','94024','94025','94026',
-    '94002','94070'
-  ]);
-
-  function isZipInRange(zip) { return VALID_ZIPS.has(zip.trim()); }
+  // ── Delivery area (list lives in zips.js)
+  function isZipInRange(zip) { return VALID_ZIPS.has(Rules.normalizeZip(zip)); }
 
   // ── Field error helpers
   function showFieldError(fieldId, msg) {
@@ -838,8 +786,8 @@
         return;
       }
     }
-    const hasNeon     = cart.some(i => i.productType === 'neon');
-    const hasBackdrop = cart.some(i => i.productType !== 'neon');
+    const hasNeon     = cart.some(i => i.productType === 'neon' && !Rules.isBuy(i));
+    const hasBackdrop = cart.some(i => i.productType !== 'neon' && !Rules.isBuy(i));
     if (hasNeon && !hasBackdrop) {
       errorEl.textContent = 'Neon signs can only be ordered with a flower wall rental. Please add a backdrop to your cart or remove the neon sign.';
       errorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -914,103 +862,73 @@
       return;
     }
 
+    if (!cart.length) { errorEl.textContent = 'Your cart is empty.'; return; }
+
     btn.disabled = true;
     btn.textContent = 'Processing...';
     errorEl.textContent = '';
 
+    const reset = msg => {
+      errorEl.textContent = msg;
+      btn.disabled = false;
+      btn.textContent = `Pay ${dollars(orderTotalCached)} Now`;
+    };
+    const call = async (fn, body) => {
+      const res = await fetch('/.netlify/functions/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+      return data;
+    };
+
+    let order;
     try {
-      // Calculate subtotal multiplied by rental duration
-      const subtotal = cart.reduce((s, i) => {
-        const daysMatch = i.duration ? i.duration.match(/(\d+)\s*day/) : null;
-        const days = daysMatch ? parseInt(daysMatch[1]) : 1;
-        return s + (i.price * i.qty * days);
-      }, 0);
-      const tax = subtotal * TAX_RATE;
-      const totalAmount = Math.round((subtotal + tax) * 100); // full amount in cents
-
-      const res = await fetch('/.netlify/functions/create-payment-intent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amount: totalAmount,
-          currency: 'usd',
-          email,
-          name: `${firstName} ${lastName}`,
-          description: `The Backdrop Bar — Full Payment`,
-          metadata: {
-            customer_email: email,
-            customer_phone: phone,
-            delivery_address: `${address}, ${city}, CA ${zip}`,
-            cart_items: JSON.stringify(cart.map(i => `${i.title} x${i.qty}`))
-          }
-        })
-      });
-
-      const data = await res.json();
-      if (data.error) throw new Error(data.error);
-
-      const { error: stripeError } = await stripe.confirmCardPayment(data.clientSecret, {
-        payment_method: {
-          card: cardElement,
-          billing_details: {
-            name: `${firstName} ${lastName}`,
-            email,
-            phone,
-            address: { line1: address, city, state: 'CA', postal_code: zip, country: 'US' }
-          }
+      // The server prices the order, reserves the dates and starts the payment
+      order = await call('create-order', {
+        expectedTotal: currentQuote().total,
+        replaces: JSON.parse(sessionStorage.getItem('tbb_pending') || 'null'),
+        items: cart.map(i => ({ productId: i.productId, mode: Rules.isBuy(i) ? 'buy' : 'rent', qty: i.qty,
+          pickup: i.pickup, ret: i.ret, variant: i.variant, notes: i.notes })),
+        customer: {
+          firstName, lastName, email, phone, address, city, zip,
+          purchaseAddress: document.getElementById('purchaseAddress').value,
+          purchaseCity: document.getElementById('purchaseCity').value,
+          purchaseState: document.getElementById('purchaseState').value,
+          purchaseZip: document.getElementById('purchaseZip').value
         }
       });
+      sessionStorage.setItem('tbb_pending', JSON.stringify({ orderNumber: order.orderNumber, token: order.token }));
 
-      if (stripeError) {
-        errorEl.textContent = stripeError.message;
-        btn.disabled = false;
-        btn.textContent = `Pay $${(subtotal + tax).toFixed(2)} Now`;
-        return;
-      }
-
-      // Success — send confirmation email then clear cart
-      const cart2 = JSON.parse(localStorage.getItem('tbb_cart') || '[]');
-      const subtotal2 = cart2.reduce((s, i) => {
-        const daysMatch = i.duration ? i.duration.match(/(\d+)\s*day/) : null;
-        const days = daysMatch ? parseInt(daysMatch[1]) : 1;
-        return s + (i.price * i.qty * days);
-      }, 0);
-      const tax2 = subtotal2 * TAX_RATE;
-      const total2 = subtotal2 + tax2;
-      const orderNum = 'TBB-' + Date.now().toString().slice(-8);
-
-      try {
-        await fetch('/.netlify/functions/send-confirmation', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            customerEmail: email,
-            customerName: `${firstName} ${lastName}`,
-            orderNumber: orderNum,
-            items: cart2.map(i => ({
-              title: i.title, variant: i.variant, notes: i.notes || '', qty: i.qty,
-              pickup: i.pickup, ret: i.ret, duration: i.duration
-            })),
-            subtotal: subtotal2.toFixed(2),
-            tax: tax2.toFixed(2),
-            total: total2.toFixed(2),
-            address: `${address}, ${city}, CA ${zip}`,
-            phone
-          })
-        });
-      } catch(e) { console.error('Email failed:', e); }
-
-      localStorage.removeItem('tbb_cart');
-      document.getElementById('checkoutPage').style.display = 'none';
-      document.getElementById('backToCart').style.display = 'none';
-      document.getElementById('successOrderNum').textContent = `Order ${orderNum}`;
-      document.getElementById('successScreen').classList.add('show');
-
+      const { error: stripeError } = await stripe.confirmCardPayment(order.clientSecret, {
+        payment_method: { card: cardElement, billing_details: { name: `${firstName} ${lastName}`, email, phone } }
+      });
+      if (stripeError) return reset(stripeError.message);
     } catch (err) {
-      errorEl.textContent = 'Something went wrong. Please try again.';
-      btn.disabled = false;
-      btn.textContent = orderTotalCached > 0 ? `Pay $${orderTotalCached.toFixed(2)} Now` : 'Pay Now';
+      return reset(err.message);
     }
+
+    // The money has been taken: from here on, never invite the customer to pay again
+    sessionStorage.removeItem('tbb_pending');
+    localStorage.removeItem('tbb_cart');
+    let result = null;
+    try { result = await call('finalize-order', { orderNumber: order.orderNumber, token: order.token }); }
+    catch (e) { console.error(e); }
+
+    const lines = [];
+    if (!result) {
+      lines.push('Your payment went through. We are still finishing your booking; your confirmation email should arrive shortly. Please do not pay again.');
+    } else {
+      lines.push(result.emailSent ? 'Thank you for your order. A confirmation has been sent to your email.'
+        : "Thank you for your order. It is confirmed, but we couldn't send the email yet. Please save your order number.");
+      if (result.hold && result.holdStatus === 'active') lines.push(`A ${dollars(result.hold)} damage hold has been pre-authorized on your card and will be released after your items are returned in good condition.`);
+      else if (result.hold && result.holdStatus === 'none') lines.push(`A ${dollars(result.hold)} damage hold is being placed on your card.`);
+      else if (result.hold && result.holdStatus === 'failed') lines.push("We couldn't place the damage hold on your card. We'll contact you to arrange it.");
+    }
+    document.querySelector('.success-msg').textContent = lines.join('\n\n');
+    document.querySelector('.success-msg').style.whiteSpace = 'pre-line';
+    document.getElementById('checkoutPage').style.display = 'none';
+    document.getElementById('backToCart').style.display = 'none';
+    document.getElementById('successOrderNum').textContent = `Order ${order.orderNumber}`;
+    document.getElementById('successScreen').classList.add('show');
   }
 </script>
 

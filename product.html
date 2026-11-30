@@ -528,71 +528,51 @@
   </div>
   <div class="also-like-grid">
 
-    <a href="product.html" class="also-card">
-      <div class="also-card-img">
-        <svg viewBox="0 0 400 530" xmlns="http://www.w3.org/2000/svg">
-          <rect width="400" height="530" fill="#ede0d0"/>
-          <ellipse cx="200" cy="265" rx="130" ry="180" stroke="rgba(165,140,118,0.3)" stroke-width="1.5" fill="rgba(255,255,255,0.08)"/>
-        </svg>
-      </div>
+    <a href="product.html?product=red-rose-wall" class="also-card">
+      <div class="also-card-img"><img src="photos/red-rose-wall.jpg" alt="Red Rose Flower Wall" loading="lazy" style="width:100%;height:100%;object-fit:cover;"></div>
       <div class="also-card-info">
-        <div class="also-card-name">Natural Linen Weave</div>
-        <div class="also-card-price">From $65 / day</div>
+        <div class="also-card-name">Red Rose Flower Wall</div>
+        <div class="also-card-price">$375 / day</div>
       </div>
     </a>
 
-    <a href="product.html" class="also-card">
-      <div class="also-card-img">
-        <svg viewBox="0 0 400 530" xmlns="http://www.w3.org/2000/svg">
-          <rect width="400" height="530" fill="#f8f0e8"/>
-          <path d="M60 530 L60 200 Q60 30 200 30 Q340 30 340 200 L340 530" stroke="rgba(188,162,138,0.4)" stroke-width="2" fill="rgba(255,255,255,0.18)"/>
-          <ellipse cx="100" cy="88" rx="7" ry="22" fill="rgba(215,198,175,0.7)" transform="rotate(-18 100 88)"/>
-          <ellipse cx="200" cy="68" rx="7" ry="25" fill="rgba(220,204,180,0.72)"/>
-        </svg>
-      </div>
+    <a href="product.html?product=blush-pink-wall" class="also-card">
+      <div class="also-card-img"><img src="photos/blush-pink-wall.jpg" alt="Blush Pink Flower Wall" loading="lazy" style="width:100%;height:100%;object-fit:cover;"></div>
       <div class="also-card-info">
-        <div class="also-card-name">Pampas Grass Arch</div>
-        <div class="also-card-price">From $95 / day</div>
+        <div class="also-card-name">Blush Pink Flower Wall</div>
+        <div class="also-card-price">$375 / day</div>
       </div>
     </a>
 
-    <a href="product.html" class="also-card">
-      <div class="also-card-img">
-        <svg viewBox="0 0 400 530" xmlns="http://www.w3.org/2000/svg">
-          <defs><linearGradient id="alg3" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0%" stop-color="#faf5ee"/><stop offset="100%" stop-color="#e4d8cc"/></linearGradient></defs>
-          <rect width="400" height="530" fill="url(#alg3)"/>
-          <path d="M160 0 Q200 28 240 0" stroke="rgba(180,155,130,0.4)" stroke-width="2" fill="none"/>
-        </svg>
-      </div>
+    <a href="product.html?product=white-blossom-wall" class="also-card">
+      <div class="also-card-img"><img src="photos/white-blossom-wall.jpg" alt="White Blossom Flower Wall" loading="lazy" style="width:100%;height:100%;object-fit:cover;"></div>
       <div class="also-card-info">
-        <div class="also-card-name">Ivory Silk Drape</div>
-        <div class="also-card-price">From $75 / day</div>
+        <div class="also-card-name">White Blossom Flower Wall</div>
+        <div class="also-card-price">$375 / day</div>
       </div>
     </a>
 
-    <a href="product.html" class="also-card">
-      <div class="also-card-img">
-        <svg viewBox="0 0 400 530" xmlns="http://www.w3.org/2000/svg">
-          <defs><radialGradient id="alg4" cx="40%" cy="35%" r="75%"><stop offset="0%" stop-color="#e8cdb8"/><stop offset="100%" stop-color="#c8a282"/></radialGradient></defs>
-          <rect width="400" height="530" fill="url(#alg4)"/>
-          <path d="M130 530 L130 310 Q130 210 200 210 Q270 210 270 310 L270 530" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" fill="none"/>
-        </svg>
-      </div>
+    <a href="product.html?product=mix-and-match-wall" class="also-card">
+      <div class="also-card-img"><img src="photos/mix-and-match-wall.jpg" alt="Mix &amp; Match Flower Wall" loading="lazy" style="width:100%;height:100%;object-fit:cover;"></div>
       <div class="also-card-info">
-        <div class="also-card-name">Terracotta Plaster</div>
-        <div class="also-card-price">From $70 / day</div>
+        <div class="also-card-name">Mix &amp; Match Flower Wall</div>
+        <div class="also-card-price">$375 / day</div>
       </div>
     </a>
 
   </div>
 </section>
 
+<script src="products.js"></script>
+<script src="zips.js"></script>
+<script src="booking-rules.js"></script>
 <script>
   // ── Rent / Buy mode
   let currentMode = 'rent';
 
   function setMode(mode) {
     currentMode = mode;
+    changeQty(0);
     const rentBtn = document.getElementById('modeRent');
     const buyBtn  = document.getElementById('modeBuy');
     const rentalSection = document.getElementById('rentalSection');
@@ -665,7 +645,7 @@
       // Neon sign add-on restriction
       if (product.addonOnly) {
         const cartItems = JSON.parse(localStorage.getItem('tbb_cart') || '[]');
-        const hasBackdrop = cartItems.some(i => i.productType === 'backdrop');
+        const hasBackdrop = cartItems.some(i => i.productType === 'backdrop' && !Rules.isBuy(i));
         const addBtn = document.getElementById('addToCartBtn');
         if (!hasBackdrop && addBtn) {
           addBtn.disabled = true;
@@ -728,8 +708,11 @@
 
   // ── Quantity (max 5)
   let qty = 1;
+  function maxQty() {
+    return currentMode === 'buy' ? 5 : Rules.inventory(getProduct(getProductId()));
+  }
   function changeQty(delta) {
-    qty = Math.min(5, Math.max(1, qty + delta));
+    qty = Math.min(maxQty(), Math.max(1, qty + delta));
     document.getElementById('qtyDisplay').textContent = qty;
   }
 
@@ -1006,6 +989,7 @@
   function confirmPicker() {
     if (!selectedDay) { alert('Please select a date.'); return; }
     const hourVal = document.getElementById('picker-hour').value;
+    if (!hourVal) { alert('No times available for this date. Please select a different date.'); return; }
     const [h, ampm] = hourVal.split('|');
     const min  = document.getElementById('picker-min').value;
     const dateStr = `${MONTHS[selectedDay.m]} ${selectedDay.d}, ${selectedDay.y}`;
@@ -1092,15 +1076,17 @@
     if (badge && total > 0) { badge.textContent = total; badge.style.display = 'flex'; }
   })();
 
-  function parseDisplayTime(display) {
-    const m = display.match(/(\w+ \d+, \d+) at (\d+):(\d+) (AM|PM)/);
-    if (!m) return null;
-    let h = parseInt(m[2]);
-    if (m[4] === 'PM' && h !== 12) h += 12;
-    if (m[4] === 'AM' && h === 12) h = 0;
-    const d = new Date(m[1]);
-    d.setHours(h, parseInt(m[3]), 0, 0);
-    return isNaN(d.getTime()) ? null : d;
+  function updateCartBadge() {
+    const cart = JSON.parse(localStorage.getItem('tbb_cart') || '[]');
+    const total = cart.reduce((sum, i) => sum + i.qty, 0);
+    const badge = document.getElementById('cartBadge');
+    if (badge) { badge.textContent = total; badge.style.display = total > 0 ? 'flex' : 'none'; }
+  }
+
+  function showRentalMessage(msg) {
+    const el = document.getElementById('rental-duration');
+    el.textContent = msg;
+    el.style.color = '#c9705a';
   }
 
   async function addToCart() {
@@ -1145,20 +1131,18 @@
       return;
     }
 
-    // If pickup time has somehow become stale, silently reset and ask to reselect
-    const pickupDt = parseDisplayTime(pickup);
-    if (pickupDt && pickupDt <= new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }))) {
+    const pickupDt = Rules.toDate(pickup), retDt = Rules.toDate(ret);
+    if (!pickupDt || !retDt || pickupDt <= new Date()) {
       pickupDate = null;
       returnDate = null;
       document.getElementById('pickup-display').textContent = 'Select date & time';
       document.getElementById('return-display').textContent = 'Select date & time';
       document.getElementById('pickup-field').classList.remove('filled');
       document.getElementById('return-field').classList.remove('filled');
-      document.getElementById('pickup-field').style.borderColor = '';
-      document.getElementById('rental-duration').textContent = 'That time slot is no longer available — please select a new time.';
-      document.getElementById('rental-duration').style.color = '#c9705a';
+      showRentalMessage('That time slot is no longer available — please select a new time.');
       return;
     }
+    if (retDt - pickupDt < 15 * 60 * 1000) { showRentalMessage('Return time must be at least 15 minutes after pickup.'); return; }
 
     // Validate variant is selected if variant buttons exist
     const variantButtons = document.querySelectorAll('.variant-btn');
@@ -1191,7 +1175,7 @@
     const title    = document.getElementById('productTitle').textContent;
     const priceStr = document.getElementById('productPrice').textContent.trim().split(' ')[0];
     const price    = parseFloat(priceStr.replace('$',''));
-    const duration = document.getElementById('rental-duration').textContent;
+    const duration = Rules.durationLabel(pickup, ret); // from the dates, never from on-screen messages
     const imgHTML  = document.getElementById('mainImageContent').innerHTML;
 
     const productId = new URLSearchParams(window.location.search).get('product') || 'default';
@@ -1199,39 +1183,39 @@
     const productType = productData ? (productData.type || 'backdrop') : 'backdrop';
     const damageHold = productData ? (productData.damageHold || 100) : 100;
 
-    // ── Check availability for the requested qty before adding to cart
+    // ── Check availability, counting what is already in the cart for overlapping dates
+    const inCart = JSON.parse(localStorage.getItem('tbb_cart') || '[]')
+      .filter(i => !Rules.isBuy(i) && i.productId === productId && Rules.toDate(i.pickup) < retDt && Rules.toDate(i.ret) > pickupDt)
+      .reduce((n, i) => n + i.qty, 0);
     const btn = document.querySelector('.add-to-cart-btn');
     btn.textContent = 'Checking availability…';
     btn.disabled = true;
-
+    let problem = '';
     try {
-      const pickupDtStr = parseDisplayTime(pickup) ? parseDisplayTime(pickup).toISOString() : pickup;
-      const retDtStr    = parseDisplayTime(ret)    ? parseDisplayTime(ret).toISOString()    : ret;
       const availRes = await fetch('/.netlify/functions/check-availability', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          product_id: productId,
-          pickup_datetime: pickupDtStr,
-          return_datetime: retDtStr,
-          qty_requested: qty
-        })
+        body: JSON.stringify({ product_id: productId, pickup_datetime: pickupDt.toISOString(),
+          return_datetime: retDt.toISOString(), qty_requested: qty + inCart })
       });
-      const availData = await availRes.json();
-      if (!availData.available) {
-        const avail = availData.availableQty - availData.bookedCount;
-        const msg = avail <= 0
-          ? 'Sorry, this item is fully booked for those dates.'
-          : `Only ${avail} available for those dates — please reduce your quantity.`;
-        document.getElementById('rental-duration').textContent = msg;
-        document.getElementById('rental-duration').style.color = '#c9705a';
-        btn.textContent = 'Add to Cart';
-        btn.disabled = false;
-        return;
+      const data = await availRes.json();
+      if (!availRes.ok) throw new Error(data.error);
+      if (!data.available) {
+        problem = data.remaining <= 0 ? 'Sorry, this item is fully booked for those dates.'
+          : inCart ? 'This item is already in your cart for those dates.'
+          : `Only ${data.remaining} available for those dates.`;
       }
     } catch(e) {
-      // If the check fails, allow through (fail open)
+      problem = "We couldn't check availability just now. Please try again.";
     }
+    btn.disabled = false;
+    if (problem) {
+      showRentalMessage(problem);
+      btn.textContent = 'Add to Cart';
+      return;
+    }
+    document.getElementById('rental-duration').textContent = duration;
+    document.getElementById('rental-duration').style.color = 'var(--text-soft)';
 
     const item = { title, price, variant, qty, pickup, ret, duration, imgHTML, id: Date.now(), productId, productType, damageHold, notes };
 
@@ -1250,6 +1234,5 @@
   }
 </script>
 
-<script src="products.js"></script>
 </body>
 </html>

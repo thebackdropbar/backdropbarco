@@ -60,3 +60,6 @@ const PRODUCTS = {
 };
 
 function getProduct(id) { return PRODUCTS[id] || null; }
+
+// Lets the server functions read the same catalogue, so prices live in one place.
+if (typeof module !== 'undefined') module.exports = PRODUCTS;

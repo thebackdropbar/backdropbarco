@@ -459,6 +459,9 @@
 
 </div>
 
+<script src="products.js"></script>
+<script src="zips.js"></script>
+<script src="booking-rules.js"></script>
 <script>
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const now = new Date();
@@ -512,8 +515,7 @@
     let subtotal = 0;
 
     cart.forEach((item, idx) => {
-      const daysMatch = item.duration ? item.duration.match(/(\d+)\s*day/) : null;
-      const days = (item.purchaseType === 'buy') ? 1 : (daysMatch ? parseInt(daysMatch[1]) : 1);
+      const days = (item.purchaseType === 'buy') ? 1 : Rules.rentalDays(item.pickup, item.ret);
       subtotal += item.price * item.qty * days;
       const div = document.createElement('div');
       const isBuy = item.purchaseType === 'buy';
@@ -575,7 +577,8 @@
 
   function changeQty(idx, delta) {
     const cart = loadCart();
-    cart[idx].qty = Math.min(5, Math.max(1, cart[idx].qty + delta));
+    const max = Rules.isBuy(cart[idx]) ? 5 : Rules.inventory(getProduct(cart[idx].productId));
+    cart[idx].qty = Math.min(max, Math.max(1, cart[idx].qty + delta));
     saveCart(cart); render();
   }
 
@@ -833,41 +836,33 @@
     closeCartPicker();
   }
 
-  function saveEditDates() {
+  async function saveEditDates() {
     const noteEl = document.getElementById('editDurationNote');
+    const fail = msg => { noteEl.textContent = msg; noteEl.style.color = '#c9705a'; };
     const pickup = document.getElementById('editPickupDisplay').textContent;
     const ret = document.getElementById('editReturnDisplay').textContent;
-    if (pickup === 'Select date & time') {
-      noteEl.textContent = 'Please select a pickup date.';
-      noteEl.style.color = '#c9705a';
-      return;
-    }
-    if (ret === 'Select date & time') {
-      noteEl.textContent = 'Please select a return date.';
-      noteEl.style.color = '#c9705a';
-      return;
-    }
-    // Validate return is after pickup
-    function parseDisplay(str) {
-      const m = str.match(/(\w+ \d+, \d+) at (\d+):(\d+) (AM|PM)/);
-      if (!m) return null;
-      let h = parseInt(m[2]);
-      if (m[4]==='PM' && h!==12) h+=12;
-      if (m[4]==='AM' && h===12) h=0;
-      const d = new Date(m[1]); d.setHours(h, parseInt(m[3]), 0, 0);
-      return d;
-    }
-    const pickupDt = parseDisplay(pickup);
-    const retDt    = parseDisplay(ret);
-    if (pickupDt && retDt && retDt <= pickupDt) {
-      noteEl.textContent = 'Return must be after your pickup time.';
-      noteEl.style.color = '#c9705a';
-      return;
+    const from = Rules.toDate(pickup), to = Rules.toDate(ret);
+    if (!from) return fail('Please select a pickup date.');
+    if (!to) return fail('Please select a return date.');
+    if (from <= new Date()) return fail('That pickup time has passed. Please choose a later one.');
+    if (to - from < 15 * 60 * 1000) return fail('Return must be after your pickup time.');
+    const idx = editItemIdx;
+    const item = loadCart()[idx];
+    try {
+      const res = await fetch('/.netlify/functions/check-availability', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ product_id: item.productId, pickup_datetime: from.toISOString(), return_datetime: to.toISOString(), qty_requested: item.qty })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      if (!data.available) return fail('Sorry, this item is booked for those dates.');
+    } catch (e) {
+      return fail("We couldn't check availability just now. Please try again.");
     }
     const cart = loadCart();
-    cart[editItemIdx].pickup = pickup;
-    cart[editItemIdx].ret = ret;
-    cart[editItemIdx].duration = noteEl.textContent;
+    cart[idx].pickup = pickup;
+    cart[idx].ret = ret;
+    cart[idx].duration = Rules.durationLabel(pickup, ret);
     saveCart(cart);
     closeEditModal();
     render();
@@ -885,8 +880,8 @@
     const cart = loadCart();
 
     // Neon sign add-on check
-    const hasNeon     = cart.some(i => i.productType === 'neon');
-    const hasBackdrop = cart.some(i => i.productType !== 'neon');
+    const hasNeon     = cart.some(i => i.productType === 'neon' && !Rules.isBuy(i));
+    const hasBackdrop = cart.some(i => i.productType !== 'neon' && !Rules.isBuy(i));
     if (hasNeon && !hasBackdrop) {
       alert('Neon signs can only be ordered with a flower wall rental. Please add a backdrop to your cart or remove the neon sign.');
       return false;
@@ -901,16 +896,7 @@
       alert('Please set rental dates for all items before checking out.\n\nClick "Edit Dates" on any item missing a date.');
       return false;
     }
-    const stale = cart.filter(i => {
-      if (i.purchaseType === 'buy') return false;
-      const m = i.pickup && i.pickup.match(/(\w+ \d+, \d+) at (\d+):(\d+) (AM|PM)/);
-      if (!m) return false;
-      let h = parseInt(m[2]);
-      if (m[4] === 'PM' && h !== 12) h += 12;
-      if (m[4] === 'AM' && h === 12) h = 0;
-      const d = new Date(m[1]); d.setHours(h, parseInt(m[3]), 0, 0);
-      return d <= new Date();
-    });
+    const stale = cart.filter(i => !Rules.isBuy(i) && !(Rules.toDate(i.pickup) > new Date()));
     if (stale.length > 0) {
       alert('The pickup time has passed for one or more items. Please update the dates before checking out.');
       return false;

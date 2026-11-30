@@ -761,19 +761,7 @@
       <span style="font-size:0.72rem;color:var(--text-soft);">info@backdropbarco.com</span>
     </a>
 
-    <!-- Call -->
-    <a href="tel:+10000000000" style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 36px;border:1px solid rgba(201,180,154,0.45);border-radius:12px;background:white;text-decoration:none;min-width:160px;transition:all 0.25s;" onmouseover="this.style.borderColor='var(--rose)';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='rgba(201,180,154,0.45)';this.style.transform=''">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#c9b49a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.89 10.9a19.79 19.79 0 01-3.07-8.67A2 2 0 012.81 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L7.09 7.91a16 16 0 006 6l.98-.98a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
-      <span style="font-size:0.65rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--text-mid);">Call Us</span>
-      <span style="font-size:0.72rem;color:var(--text-soft);">Phone number coming soon</span>
-    </a>
-
-    <!-- Text -->
-    <a href="sms:+10000000000" style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 36px;border:1px solid rgba(201,180,154,0.45);border-radius:12px;background:white;text-decoration:none;min-width:160px;transition:all 0.25s;" onmouseover="this.style.borderColor='var(--rose)';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='rgba(201,180,154,0.45)';this.style.transform=''">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#c9b49a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-      <span style="font-size:0.65rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--text-mid);">Text Us</span>
-      <span style="font-size:0.72rem;color:var(--text-soft);">Phone number coming soon</span>
-    </a>
+    <!-- Call and Text buttons: add back once there is a phone number -->
 
   </div>
 
@@ -798,11 +786,11 @@
   const FAQS = [
     { q: 'How far in advance should I book?', a: 'We recommend booking at least 7 days in advance to guarantee your preferred dates. For weddings and larger events, a few weeks ahead is ideal. Same-week bookings are accepted subject to availability.' },
     { q: 'Is delivery and setup included?', a: 'Yes, every rental includes delivery, full setup at your venue, and pickup after your event.' },
-    { q: 'What is the damage hold?', a: 'A pre-authorization is placed on your card at booking — $100 for flower wall rentals and $50 for neon sign add-ons. This is not a charge, it will be released in full within 5 to 7 business days after your items are returned in good condition.' },
-    { q: 'What happens if something gets damaged?', a: 'Minor damage is assessed on a case by case basis. If damage occurs, we will capture part or all of the $175 hold to cover repair or cleaning costs. Significant damage beyond the hold amount will be invoiced separately. Full details are in the rental agreement.' },
+    { q: 'What is the damage hold?', a: 'A pre-authorization is placed on your card at booking — $100 for each flower wall rental and $50 for each neon sign add-on. If your event is further out, we place it again about 2 days before delivery. This is not a charge, it will be released in full within 5 to 7 business days after your items are returned in good condition.' },
+    { q: 'What happens if something gets damaged?', a: 'Minor damage is assessed on a case by case basis. If damage occurs, we will capture part or all of the damage hold to cover repair or cleaning costs. Significant damage beyond the hold amount will be invoiced separately. Full details are in the rental agreement.' },
     { q: 'What is your cancellation policy?', a: 'Cancellations 10 or more days before your event receive a full refund. Cancellations between 2 and 10 days receive a 50% refund. Cancellations within 48 hours of your event are non-refundable.' },
-    { q: 'Where do you deliver?', a: 'We deliver across the greater Bay Area, including San Jose, San Francisco, Oakland, Fremont, Hayward, Berkeley, Walnut Creek, Pleasanton, Livermore, and surrounding cities. For purchased items, we offer free same-day delivery within the Bay Area. Purchases ship free anywhere in the US.' },
-    { q: 'Can I buy a neon sign?', a: 'Yes. Neon signs are available to both rent and purchase. Rentals are an add-on to any backdrop rental. Purchased neon signs ship free anywhere in the US — same-day delivery within the Bay Area.' },
+    { q: 'Where do you deliver?', a: 'We deliver across the greater Bay Area, including San Jose, San Francisco, Oakland, Fremont, Hayward, Berkeley, Walnut Creek, Pleasanton, Livermore, and surrounding cities. For purchased items, we offer free same-day delivery within the Bay Area. Shipping elsewhere in the US is $100.' },
+    { q: 'Can I rent a neon sign on its own?', a: 'Neon signs are rented as an add-on to any flower wall rental.' },
     { q: 'Can I extend my rental last minute?', a: 'Extensions are subject to availability. Contact us as early as possible and we will do our best to accommodate. Pricing adjustments for additional days will be handled directly.' },
   ];
 
@@ -842,6 +830,7 @@
   }
 </script>
 
+<script src="booking-rules.js"></script>
 <script>
   function scrollToSection(id) {
     const el = document.getElementById(id);
@@ -875,8 +864,7 @@
     }
     if (totalEl) {
       const subtotal = cart.reduce((s, i) => {
-        const d = i.duration ? (i.duration.match(/(\d+)\s*day/) || [])[1] : 1;
-        return s + i.price * i.qty * (parseInt(d) || 1);
+        return s + i.price * i.qty * (Rules.isBuy(i) ? 1 : Rules.rentalDays(i.pickup, i.ret));
       }, 0);
       totalEl.textContent = subtotal > 0 ? `$${subtotal.toFixed(0)}` : '';
       totalEl.style.display = subtotal > 0 ? 'inline' : 'none';

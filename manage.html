@@ -181,7 +181,7 @@
   <div id="mainContent">
 
     <div class="hero">
-      <div class="hero-eyebrow" id="orderNumber">Reservation #TBB-20260506-4821</div>
+      <div class="hero-eyebrow" id="orderNumber">Your reservation</div>
       <div class="hero-title">Manage Your Booking</div>
       <div class="hero-line"></div>
       <div class="hero-sub">To make changes to your reservation please contact us directly. You can cancel your reservation below.</div>
@@ -194,9 +194,9 @@
         <div class="booking-item">
           <div class="booking-img" id="bookingImg"></div>
           <div>
-            <div class="booking-name" id="bookingName">Blush Floral Arch Panel</div>
-            <div class="booking-variant" id="bookingVariant">Blush Pink · Qty 1</div>
-            <span class="status-badge"><span class="status-dot"></span>Confirmed</span>
+            <div class="booking-name" id="bookingName">Loading…</div>
+            <div class="booking-variant" id="bookingVariant"></div>
+            <span class="status-badge"><span class="status-dot"></span><span id="bookingStatus">—</span></span>
           </div>
         </div>
         <div class="card-row">
@@ -239,7 +239,8 @@
     -->
 
     <div class="contact-note" style="margin-bottom:8px;">Questions? Email us at <a href="mailto:info@backdropbarco.com" style="color:var(--text-mid);">info@backdropbarco.com</a></div>
-    <button class="btn-danger" onclick="cancelReservation()">Cancel Reservation</button>
+    <div class="contact-note" id="refundNote" style="margin-bottom:8px;"></div>
+    <button class="btn-danger" style="display:none;" onclick="cancelReservation()">Cancel Reservation</button>
 
   </div>
 
@@ -253,363 +254,68 @@
 
 </div>
 
-<!-- Calendar popup -->
-<div class="picker-overlay" id="pickerOverlay">
-  <div class="picker-popup">
-    <div class="picker-header">
-      <span class="picker-title" id="pickerTitle"></span>
-      <button class="picker-close" onclick="closePicker()">✕</button>
-    </div>
-    <div class="cal-nav-row">
-      <button class="cal-nav-btn" onclick="changeMonth(-1)">‹</button>
-      <div class="cal-month-label" id="calMonthLabel"></div>
-      <button class="cal-nav-btn" onclick="changeMonth(1)">›</button>
-    </div>
-    <div class="cal-days-header">
-      <div class="cal-day-lbl">Su</div><div class="cal-day-lbl">Mo</div>
-      <div class="cal-day-lbl">Tu</div><div class="cal-day-lbl">We</div>
-      <div class="cal-day-lbl">Th</div><div class="cal-day-lbl">Fr</div>
-      <div class="cal-day-lbl">Sa</div>
-    </div>
-    <div class="cal-grid" id="calGrid"></div>
-    <!-- Time -->
-    <div style="border-top:1px solid rgba(201,180,154,0.2);padding-top:14px;margin-bottom:14px;">
-      <div style="font-size:0.6rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--text-soft);margin-bottom:10px;">Time</div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <select id="pickerHour" style="flex:1;padding:8px 10px;border:1px solid rgba(201,180,154,0.5);border-radius:8px;font-family:'Jost',sans-serif;font-size:0.78rem;color:var(--text-dark);background:white;"></select>
-        <span style="color:var(--text-soft);">:</span>
-        <select id="pickerMin" style="flex:1;padding:8px 10px;border:1px solid rgba(201,180,154,0.5);border-radius:8px;font-family:'Jost',sans-serif;font-size:0.78rem;color:var(--text-dark);background:white;">
-          <option value="00">00</option><option value="15">15</option>
-          <option value="30">30</option><option value="45">45</option>
-        </select>
-      </div>
-    </div>
-    <button class="picker-confirm" onclick="confirmPicker()">Confirm</button>
-  </div>
-</div>
-
 <script>
-  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  const now = new Date();
-  let activePicker = null, calYear = now.getFullYear(), calMonth = now.getMonth(), selectedDay = null;
-  let pickupDate = null, returnDate = null;
+  const params = new URLSearchParams(window.location.search);
+  const auth = { orderNumber: params.get('order'), token: params.get('t') };
+  const money = cents => '$' + (cents / 100).toFixed(2);
+  const set = (id, value) => { document.getElementById(id).textContent = value; };
+  let order = null;
 
-  // Load cart data to populate booking details
-  document.addEventListener('DOMContentLoaded', function() {
-    // Read from URL params first (from email link), fallback to localStorage
-    const params = new URLSearchParams(window.location.search);
-    const orderNum = params.get('order');
-    if (orderNum) document.getElementById('orderNumber').textContent = `Reservation ${orderNum}`;
-
-    const name     = params.get('name');
-    const variant  = params.get('variant');
-    const qty      = params.get('qty');
-    const pickup   = params.get('pickup');
-    const ret      = params.get('ret');
-    const total    = params.get('total');
-    const email    = params.get('email');
-    const customer = params.get('customer');
-
-    // Store for use in cancelReservation
-    window._orderData = { orderNumber: orderNum, customerEmail: email, customerName: customer, itemName: name, itemVariant: variant, itemQty: qty, pickup, ret, total };
-
-    if (name) {
-      document.getElementById('bookingName').textContent    = decodeURIComponent(name);
-      document.getElementById('bookingVariant').textContent = `${decodeURIComponent(variant || '')} · Qty ${qty || 1}`;
-      document.getElementById('currentPickup').textContent  = pickup ? decodeURIComponent(pickup) : '—';
-      document.getElementById('currentReturn').textContent  = ret ? decodeURIComponent(ret) : '—';
-      document.getElementById('currentTotal').textContent   = total ? '$' + decodeURIComponent(total) : '—';
-    } else {
-      // Fallback to localStorage
-      const cart = JSON.parse(localStorage.getItem('tbb_cart') || '[]');
-      if (cart.length > 0) {
-        const item = cart[0];
-        document.getElementById('bookingName').textContent    = item.title || 'Your Item';
-        document.getElementById('bookingVariant').textContent = `${item.variant || ''} · Qty ${item.qty || 1}`;
-        document.getElementById('currentPickup').textContent  = item.pickup !== 'Select date & time' ? item.pickup : '—';
-        document.getElementById('currentReturn').textContent  = item.ret !== 'Select date & time' ? item.ret : '—';
-        const daysMatch = item.duration ? item.duration.match(/(\d+)\s*day/) : null;
-        const days = daysMatch ? parseInt(daysMatch[1]) : 1;
-        const subtotal = item.price * item.qty * days;
-        const tax = subtotal * 0.09875;
-        document.getElementById('currentTotal').textContent = '$' + (subtotal + tax).toFixed(2);
-        if (item.imgHTML) document.getElementById('bookingImg').innerHTML = item.imgHTML;
-      }
-    }
-
-    // Build hour options 7am–9pm
-    const h = document.getElementById('pickerHour');
-    const slots = [
-      {v:'07',a:'AM'},{v:'08',a:'AM'},{v:'09',a:'AM'},{v:'10',a:'AM'},{v:'11',a:'AM'},
-      {v:'12',a:'PM'},{v:'01',a:'PM'},{v:'02',a:'PM'},{v:'03',a:'PM'},{v:'04',a:'PM'},
-      {v:'05',a:'PM'},{v:'06',a:'PM'},{v:'07',a:'PM'},{v:'08',a:'PM'},{v:'09',a:'PM'}
-    ];
-    slots.forEach(s => {
-      const o = document.createElement('option');
-      o.value = s.v + '|' + s.a;
-      o.textContent = `${parseInt(s.v)} ${s.a}`;
-      h.appendChild(o);
-    });
-    h.value = '09|AM';
-  });
-
-  function openPicker(type) {
-    activePicker = type;
-    selectedDay = null;
-    calYear = now.getFullYear();
-    calMonth = now.getMonth();
-    document.getElementById('pickerTitle').textContent = type === 'pickup' ? 'New Needed By' : 'New Return By';
-    document.getElementById('pickerOverlay').classList.add('open');
-    renderCalendar();
+  async function call(fn) {
+    const res = await fetch('/.netlify/functions/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(auth) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+    return data;
   }
 
-  function closePicker() {
-    document.getElementById('pickerOverlay').classList.remove('open');
-  }
-
-  function changeMonth(delta) {
-    calMonth += delta;
-    if (calMonth > 11) { calMonth = 0; calYear++; }
-    if (calMonth < 0)  { calMonth = 11; calYear--; }
-    renderCalendar();
-  }
-
-  function renderCalendar() {
-    document.getElementById('calMonthLabel').textContent = `${MONTHS[calMonth]} ${calYear}`;
-    const grid = document.getElementById('calGrid');
-    grid.innerHTML = '';
-    const firstDay = new Date(calYear, calMonth, 1).getDay();
-    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-    for (let i = 0; i < firstDay; i++) {
-      const e = document.createElement('div'); e.className = 'cal-day empty'; grid.appendChild(e);
-    }
-    for (let d = 1; d <= daysInMonth; d++) {
-      const cell = document.createElement('div');
-      cell.className = 'cal-day'; cell.textContent = d;
-      const isPast = new Date(calYear, calMonth, d) < new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      if (activePicker === 'return' && pickupDate) {
-        const pd = new Date(pickupDate.y, pickupDate.m, pickupDate.d);
-        if (new Date(calYear, calMonth, d) < pd) { cell.classList.add('disabled'); grid.appendChild(cell); continue; }
-      }
-      if (isPast) { cell.classList.add('disabled'); }
-      else {
-        if (calYear === now.getFullYear() && calMonth === now.getMonth() && d === now.getDate()) cell.classList.add('today');
-        if (selectedDay === d) cell.classList.add('selected');
-        cell.onclick = () => { selectedDay = d; renderCalendar(); };
-      }
-      grid.appendChild(cell);
-    }
-  }
-
-  function confirmPicker() {
-    if (!selectedDay) { alert('Please select a date.'); return; }
-    const hourVal = document.getElementById('pickerHour').value;
-    const [h, ampm] = hourVal.split('|');
-    const min = document.getElementById('pickerMin').value;
-    const dateStr = `${MONTHS[calMonth]} ${selectedDay}, ${calYear}`;
-    const timeStr = `${parseInt(h)}:${min} ${ampm}`;
-    const display = `${dateStr} at ${timeStr}`;
-
-    if (activePicker === 'pickup') {
-      pickupDate = { y: calYear, m: calMonth, d: selectedDay, h: parseInt(h), min: parseInt(min), ampm };
-      document.getElementById('pickupDisplay').textContent = display;
-      document.getElementById('pickupField').classList.add('filled');
-      const hrs = (new Date(calYear, calMonth, selectedDay) - now) / 3600000;
-      document.getElementById('warningBox').style.display = hrs < 48 ? 'block' : 'none';
-      if (returnDate) {
-        returnDate = null;
-        document.getElementById('returnDisplay').textContent = 'Select date & time';
-        document.getElementById('returnField').classList.remove('filled');
-        document.getElementById('durationNote').textContent = '';
-      }
-    } else {
-      // Validate return is at least 15 min after pickup
-      if (pickupDate) {
-        let ph = pickupDate.h;
-        if (pickupDate.ampm === 'PM' && ph !== 12) ph += 12;
-        if (pickupDate.ampm === 'AM' && ph === 12) ph = 0;
-        const pickupMS = new Date(pickupDate.y, pickupDate.m, pickupDate.d, ph, pickupDate.min).getTime();
-
-        let rh = parseInt(h);
-        if (ampm === 'PM' && rh !== 12) rh += 12;
-        if (ampm === 'AM' && rh === 12) rh = 0;
-        const returnMS = new Date(calYear, calMonth, selectedDay, rh, parseInt(min)).getTime();
-
-        if (returnMS < pickupMS + 15 * 60 * 1000) {
-          document.getElementById('durationNote').textContent = 'Return must be at least 15 minutes after pickup.';
-          document.getElementById('durationNote').style.color = '#c9705a';
-          return;
-        }
-      }
-      returnDate = { y: calYear, m: calMonth, d: selectedDay };
-      document.getElementById('returnDisplay').textContent = display;
-      document.getElementById('returnField').classList.add('filled');
-    }
-    updateDuration();
-    closePicker();
-  }
-
-  function updateDuration() {
-    if (pickupDate && returnDate) {
-      const d1 = new Date(pickupDate.y, pickupDate.m, pickupDate.d);
-      const d2 = new Date(returnDate.y, returnDate.m, returnDate.d);
-      const diff = Math.round((d2 - d1) / (1000*60*60*24));
-      const el = document.getElementById('durationNote');
-
-      if (diff < 0) {
-        el.innerHTML = 'Return must be after pickup.';
-        el.style.color = '#c9705a';
-        document.getElementById('costBreakdown').style.display = 'none';
-        return;
-      }
-
-      el.textContent = `New duration: ${diff} day${diff !== 1 ? 's' : ''}`;
-      el.style.color = 'var(--text-soft)';
-
-      // Calculate new cost
-      const cart = JSON.parse(localStorage.getItem('tbb_cart') || '[]');
-      if (cart.length > 0) {
-        const pricePerDay = cart[0].price || 0;
-        const qty = cart[0].qty || 1;
-        const subtotal = pricePerDay * qty * diff;
-        const tax = subtotal * 0.09875;
-        const total = subtotal + tax;
-
-        // Original cost
-        const origCart = cart[0];
-        const origPickup = origCart.pickup || '';
-        const origRet = origCart.ret || '';
-        const origDiff = (() => {
-          const m = origPickup.match(/(\w+) (\d+), (\d+)/);
-          const m2 = origRet.match(/(\w+) (\d+), (\d+)/);
-          if (!m || !m2) return null;
-          const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-          const d1o = new Date(parseInt(m[3]), months.indexOf(m[1]), parseInt(m[2]));
-          const d2o = new Date(parseInt(m2[3]), months.indexOf(m2[1]), parseInt(m2[2]));
-          return Math.round((d2o - d1o) / 86400000);
-        })();
-
-        const origSubtotal = origDiff !== null ? pricePerDay * qty * origDiff : null;
-        const origTotal = origSubtotal !== null ? origSubtotal * 1.09875 : null;
-        const diff2 = origTotal !== null ? total - origTotal : null;
-
-        document.getElementById('costBreakdown').style.display = 'block';
-        document.getElementById('costBreakdown').innerHTML = `
-          <div style="font-size:0.62rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--text-soft);margin-bottom:10px;">Updated Cost Estimate</div>
-          <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text-mid);padding:5px 0;">
-            <span>${diff} day${diff !== 1 ? 's' : ''} × $${pricePerDay} × ${qty}</span><span>$${subtotal.toFixed(2)}</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text-mid);padding:5px 0;">
-            <span>CA Sales Tax (9.875%)</span><span>$${tax.toFixed(2)}</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;font-size:0.82rem;color:var(--text-dark);padding:8px 0;border-top:1px solid rgba(201,180,154,0.25);margin-top:4px;">
-            <strong>New Total</strong><strong>$${total.toFixed(2)}</strong>
-          </div>
-          ${diff2 !== null ? `<div style="font-size:0.65rem;color:${diff2 > 0 ? '#c0392b' : '#0f6e56'};margin-top:6px;padding:8px 10px;background:${diff2 > 0 ? 'rgba(192,57,43,0.06)' : 'rgba(29,158,117,0.07)'};border-radius:6px;border:1px solid ${diff2 > 0 ? 'rgba(192,57,43,0.15)' : 'rgba(29,158,117,0.2)'};">
-            ${diff2 > 0 ? `↑ Additional $${diff2.toFixed(2)} may be charged for the extended rental` : `↓ A refund of $${Math.abs(diff2).toFixed(2)} may be issued for the shorter rental`}
-          </div>` : ''}
-        `;
-      }
-    } else {
-      document.getElementById('costBreakdown').style.display = 'none';
-    }
-  }
-
-  async function submitRequest() {
-    if (!pickupDate && !returnDate) {
-      alert('Please select at least one new date before submitting.');
+  // Details come from our records, not from the link, and every item is listed
+  async function load() {
+    try {
+      order = await call('get-order');
+    } catch (e) {
+      set('bookingName', 'Reservation not found');
+      set('refundNote', e.message);
       return;
     }
-
-    const btn = document.querySelector('.btn-primary');
-    btn.textContent = 'Sending...';
-    btn.disabled = true;
-
-    const cart = JSON.parse(localStorage.getItem('tbb_cart') || '[]');
-    const item = cart[0] || {};
-    const pu = pickupDate ? `${MONTHS[pickupDate.m]} ${pickupDate.d}, ${pickupDate.y}` : null;
-    const re = returnDate ? `${MONTHS[returnDate.m]} ${returnDate.d}, ${returnDate.y}` : null;
-
-    try {
-      await fetch('/.netlify/functions/send-change-request', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          orderNumber: new URLSearchParams(window.location.search).get('order') || 'TBB-UNKNOWN',
-          customerEmail: item.email || 'Customer',
-          currentPickup: item.pickup || '—',
-          currentReturn: item.ret || '—',
-          newPickup: pu,
-          newReturn: re
-        })
-      });
-    } catch(e) { console.error('Request email failed:', e); }
-
-    document.getElementById('successMsg').innerHTML =
-      `Your change request has been received.<br><br>
-      <strong>Requested Needed By:</strong> ${pu || '(unchanged)'}<br>
-      <strong>Requested Return By:</strong> ${re || '(unchanged)'}<br><br>
-      We'll review and confirm your updated dates within a few hours. A confirmation will be sent to your email.`;
-    document.getElementById('mainContent').style.display = 'none';
-    document.getElementById('successScreen').style.display = 'block';
+    set('orderNumber', `Reservation ${order.orderNumber}`);
+    set('bookingName', order.items.map(i => i.title).join(', '));
+    set('bookingVariant', order.items.map(i => `${i.variant ? i.variant + ' · ' : ''}Qty ${i.qty}${i.mode === 'buy' ? ' (purchase)' : ''}`).join('; '));
+    set('bookingStatus', { confirmed: 'Confirmed', cancelled: 'Cancelled', cancelling: 'Cancellation in progress', pending: 'Awaiting payment' }[order.status] || 'Not active');
+    const rentals = order.items.filter(i => i.mode !== 'buy');
+    const dates = key => rentals.map(i => rentals.length > 1 ? `${i.title}: ${i[key]}` : i[key]).join('\n') || '—';
+    for (const [id, key] of [['currentPickup', 'pickup'], ['currentReturn', 'ret']]) {
+      set(id, dates(key));
+      document.getElementById(id).style.whiteSpace = 'pre-line';
+    }
+    set('currentTotal', money(order.total));
+    if (order.canCancel) {
+      document.querySelector('.btn-danger').style.display = '';
+      set('refundNote', `If you cancel now, your refund is ${money(order.refund.cents)} (${order.refund.percent}% of the rental).`);
+    }
   }
 
   async function cancelReservation() {
-    if (!confirm('Are you sure you want to cancel your reservation? Our cancellation policy will apply.')) return;
-
+    if (!confirm(`Cancel your reservation? Your refund will be ${money(order.refund.cents)}.`)) return;
     const btn = document.querySelector('.btn-danger');
     btn.textContent = 'Cancelling...';
     btn.disabled = true;
-
-    // Get order data — prefer URL params, fall back to localStorage
-    const d = window._orderData || {};
-    const cart = JSON.parse(localStorage.getItem('tbb_cart') || '[]');
-    const item = cart[0] || {};
-
-    const payload = {
-      orderNumber:   d.orderNumber || 'TBB-UNKNOWN',
-      customerEmail: d.customerEmail || item.email || '',
-      customerName:  d.customerName  || item.name  || 'Customer',
-      itemName:      d.itemName      ? decodeURIComponent(d.itemName)    : (item.title   || 'Your Item'),
-      itemVariant:   d.itemVariant   ? decodeURIComponent(d.itemVariant) : (item.variant || ''),
-      itemQty:       d.itemQty       || item.qty   || 1,
-      pickup:        d.pickup        ? decodeURIComponent(d.pickup)      : (item.pickup  || '—'),
-      ret:           d.ret           ? decodeURIComponent(d.ret)         : (item.ret     || '—'),
-      total:         d.total         || '0'
-    };
-
     try {
-      const res = await fetch('/.netlify/functions/send-cancellation', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error || 'Request failed');
+      const result = await call('cancel-order');
+      set('successIcon', '🤍');
+      set('successTitle', 'Reservation Cancelled');
+      set('successMsg', 'Your reservation has been cancelled. '
+        + (result.refundCents ? `${money(result.refundCents)} is being refunded to your card. ` : 'No refund is due under the cancellation policy. ')
+        + (result.emailSent ? 'A confirmation email has been sent to you.' : "We couldn't send the confirmation email, so please save this page."));
+      document.getElementById('mainContent').style.display = 'none';
+      document.getElementById('successScreen').style.display = 'block';
     } catch (e) {
-      console.error('Cancellation email failed:', e);
+      btn.textContent = 'Cancel Reservation';
+      btn.disabled = false;
+      set('refundNote', `Your cancellation did not go through. ${e.message}`);
     }
-
-    // Free up the dates in Supabase
-    try {
-      await fetch('/.netlify/functions/cancel-booking', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ order_number: payload.orderNumber })
-      });
-    } catch (e) { console.error('Booking cancel failed:', e); }
-
-    document.getElementById('successIcon').textContent = '🤍';
-    document.getElementById('successTitle').textContent = 'Reservation Cancelled';
-    document.getElementById('successMsg').innerHTML =
-      'Your reservation has been cancelled.<br><br>A refund will be processed in accordance with our cancellation policy. A confirmation email has been sent to you — please check your inbox.';
-    document.getElementById('mainContent').style.display = 'none';
-    document.getElementById('successScreen').style.display = 'block';
   }
 
-  document.getElementById('pickerOverlay').addEventListener('click', function(e) {
-    if (e.target === this) closePicker();
-  });
+  load();
 </script>
 
 </body>

@@ -49,13 +49,13 @@ const PRODUCTS = {
   'oh-baby-neon': {
     id: 'oh-baby-neon', title: '"Oh Baby!" Neon Sign', price: 50,
     category: 'Neon Signs', size: 'TBD', damageHold: 50,
-    type: 'neon', rentTaxed: false, images: ['photos/oh-baby-neon.jpg', 'photos/oh-baby-neon-2.jpg'], section: 'neon',
+    type: 'neon', rentTaxed: false, thumb: 'photos/oh-baby-neon-thumb.jpg', images: ['photos/oh-baby-neon.jpg', 'photos/oh-baby-neon-2.jpg'], section: 'neon',
     addonOnly: true // can only be added with a backdrop
   },
   'will-you-marry-me-neon': {
     id: 'will-you-marry-me-neon', title: '"Will You Marry Me?" Neon Sign', price: 50,
     category: 'Neon Signs', size: 'TBD', damageHold: 50,
-    type: 'neon', rentTaxed: false, images: ['photos/will-you-marry-me-neon.jpg', 'photos/will-you-marry-me-neon-2.jpg'], section: 'neon',
+    type: 'neon', rentTaxed: false, thumb: 'photos/will-you-marry-me-neon-thumb.jpg', images: ['photos/will-you-marry-me-neon.jpg', 'photos/will-you-marry-me-neon-2.jpg'], section: 'neon',
     addonOnly: true
   }
 

@@ -70,7 +70,7 @@
       flex-shrink: 0;
     }
     .thumb {
-      width: 60px; height: 72px;
+      width: 64px; height: 64px;
       border-radius: 7px;
       overflow: hidden;
       border: 2px solid transparent;
@@ -81,6 +81,18 @@
     }
     .thumb.active { border-color: var(--warm-tan); }
     /* Mix & Match color picker */
+    .addon-card {
+      display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px; margin-bottom: 10px; text-align: left;
+      border: 1px solid rgba(201,180,154,0.5); border-radius: 12px; background: transparent; cursor: pointer;
+      font-family: 'Jost', sans-serif; color: var(--text-dark); transition: border-color 0.2s, background 0.2s;
+    }
+    .addon-card:hover { border-color: var(--warm-tan); }
+    .addon-card:focus-visible { outline: 2px solid var(--warm-tan); outline-offset: 2px; }
+    .addon-card[aria-pressed="true"] { border-color: var(--text-dark); background: rgba(58,46,40,0.06); }
+    .addon-card img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+    .addon-name { display: block; font-size: 0.8rem; line-height: 1.4; }
+    .addon-price { display: block; font-size: 0.7rem; color: var(--text-soft); margin-top: 4px; }
+    .addon-action { margin-left: auto; flex-shrink: 0; font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-mid); padding-right: 4px; }
     .mix-options { display: flex; flex-wrap: wrap; gap: 8px; }
     .mix-chip {
       display: inline-flex; align-items: center; gap: 8px;
@@ -109,7 +121,9 @@
       overflow: hidden;
       background: var(--parchment);
       position: relative;
-      min-height: 500px;
+      aspect-ratio: 1 / 1;
+      align-self: flex-start;
+      min-width: 0;
     }
     .main-image-wrap svg,
     .main-image-wrap img {
@@ -268,7 +282,7 @@
       box-shadow: 0 8px 28px rgba(58,46,40,0.1);
     }
     .also-card-img {
-      width: 100%; aspect-ratio: 3/4; overflow: hidden;
+      width: 100%; aspect-ratio: 1/1; overflow: hidden;
     }
     .also-card-img svg { width: 100%; height: 100%; display: block; }
     .also-card-info { padding: 12px 14px 16px; }
@@ -465,6 +479,12 @@
         </div>
       </div>
       <div id="rental-duration" style="font-size:0.65rem;letter-spacing:0.1em;color:var(--text-soft);min-height:18px;"></div>
+      <div id="addonSection" style="display:none;">
+        <div class="product-divider" style="margin:18px 0;"></div>
+        <div class="variant-label" id="addonLabel">Add a neon sign</div>
+        <div class="mix-hint" style="margin:0 0 10px;">Optional. Rented for the same dates as your backdrop.</div>
+        <div id="addonOptions" role="group" aria-labelledby="addonLabel"></div>
+      </div>
     </div>
 
     <!-- Buy mode note — shown only in buy mode -->
@@ -649,6 +669,8 @@
       }
       // Mix & Match: build the color picker from products.js
       if (product.mixOptions) setupMixPicker(product);
+
+      if (product.type === 'backdrop') setupAddons();
 
       // Neon sign add-on restriction
       if (product.addonOnly) {
@@ -1097,6 +1119,54 @@
     el.style.color = '#c9705a';
   }
 
+  // Neon signs offered alongside a backdrop rental
+  const addonSelected = new Set();
+
+  function setupAddons() {
+    const signs = Object.values(PRODUCTS).filter(p => p.type === 'neon');
+    if (!signs.length) return;
+    document.getElementById('addonOptions').innerHTML = signs.map(p =>
+      `<button type="button" class="addon-card" data-id="${p.id}" aria-pressed="false" onclick="toggleAddon('${p.id}')">
+        <img src="${p.thumb || p.images[0]}" alt="">
+        <span><span class="addon-name">${p.title.replace(/"/g, '&quot;')}</span><span class="addon-price">+$${p.price} per day</span></span>
+        <span class="addon-action">Add</span>
+      </button>`).join('');
+    document.getElementById('addonSection').style.display = 'block';
+  }
+
+  function toggleAddon(id) {
+    if (!addonSelected.delete(id)) addonSelected.add(id);
+    document.querySelectorAll('.addon-card').forEach(card => {
+      const on = addonSelected.has(card.dataset.id);
+      card.setAttribute('aria-pressed', on);
+      card.querySelector('.addon-action').textContent = on ? '✓ Added' : 'Add';
+    });
+  }
+
+  // Returns '' if free for those dates, otherwise a message. Counts what is already in the cart.
+  async function availabilityProblem(id, wanted, from, to, name) {
+    const inCart = JSON.parse(localStorage.getItem('tbb_cart') || '[]')
+      .filter(i => !Rules.isBuy(i) && i.productId === id && Rules.clashes(Rules.toDate(i.pickup), Rules.toDate(i.ret), from, to))
+      .reduce((n, i) => n + i.qty, 0);
+    try {
+      const res = await fetch('/.netlify/functions/check-availability', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ product_id: id, pickup_datetime: from.toISOString(),
+          return_datetime: to.toISOString(), qty_requested: wanted + inCart })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      if (data.available) return '';
+      const what = name || 'This item';
+      if (data.remaining <= 0) return `Sorry, ${name || 'this item'} is booked then. We need one day between rentals.`;
+      if (inCart) return `${what} is already in your cart for those dates.`;
+      return `Only ${data.remaining} available for those dates.`;
+    } catch (e) {
+      return "We couldn't check availability just now. Please try again.";
+    }
+  }
+
   async function addToCart() {
     // ── BUY mode — no dates needed
     if (currentMode === 'buy') {
@@ -1193,30 +1263,16 @@
     const productType = productData ? (productData.type || 'backdrop') : 'backdrop';
     const damageHold = productData ? (productData.damageHold || 100) : 100;
 
-    // ── Check availability, counting what is already in the cart for overlapping dates
-    const inCart = JSON.parse(localStorage.getItem('tbb_cart') || '[]')
-      .filter(i => !Rules.isBuy(i) && i.productId === productId && Rules.clashes(Rules.toDate(i.pickup), Rules.toDate(i.ret), pickupDt, retDt))
-      .reduce((n, i) => n + i.qty, 0);
+    // ── Check availability for the backdrop and any signs picked with it
+    const addons = productType === 'backdrop' ? [...addonSelected].map(getProduct) : [];
     const btn = document.querySelector('.add-to-cart-btn');
     btn.textContent = 'Checking availability…';
     btn.disabled = true;
-    let problem = '';
-    try {
-      const availRes = await fetch('/.netlify/functions/check-availability', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ product_id: productId, pickup_datetime: pickupDt.toISOString(),
-          return_datetime: retDt.toISOString(), qty_requested: qty + inCart })
-      });
-      const data = await availRes.json();
-      if (!availRes.ok) throw new Error(data.error);
-      if (!data.available) {
-        problem = data.remaining <= 0 ? 'Sorry, this item is booked then. We need one day between rentals.'
-          : inCart ? 'This item is already in your cart for those dates.'
-          : `Only ${data.remaining} available for those dates.`;
-      }
-    } catch(e) {
-      problem = "We couldn't check availability just now. Please try again.";
+    let problem = await availabilityProblem(productId, qty, pickupDt, retDt);
+    for (const sign of addons) {
+      if (problem) break;
+      problem = await availabilityProblem(sign.id, 1, pickupDt, retDt, `the ${sign.title}`);
+      if (problem) problem += ' Remove the sign or pick other dates.';
     }
     btn.disabled = false;
     if (problem) {
@@ -1231,7 +1287,13 @@
 
     let cart = JSON.parse(localStorage.getItem('tbb_cart') || '[]');
     cart.push(item);
+    addons.forEach((sign, n) => cart.push({
+      title: sign.title, price: sign.price, variant: '', qty: 1, pickup, ret, duration,
+      imgHTML: `<img src="${sign.thumb || sign.images[0]}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">`,
+      id: item.id + n + 1, productId: sign.id, productType: 'neon', damageHold: sign.damageHold, notes: ''
+    }));
     localStorage.setItem('tbb_cart', JSON.stringify(cart));
+    [...addonSelected].forEach(toggleAddon); // so a second click doesn't add the signs again
 
     btn.textContent = '✓ Added to Cart';
     btn.style.background = '#7a6a60';

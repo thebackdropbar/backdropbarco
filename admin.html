@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="robots" content="noindex, nofollow"/>
+  <title>Phone Bookings — The Backdrop Bar</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #fdf8f3; color: #3a2e28; font-family: -apple-system, 'Segoe UI', sans-serif; line-height: 1.5; }
+    main { max-width: 560px; margin: 0 auto; padding: 28px 18px 70px; }
+    h1 { font-size: 1.4rem; font-weight: 500; margin-bottom: 16px; }
+    h2 { font-size: 1rem; margin: 28px 0 10px; }
+    .card { background: #fff; border: 1px solid #e8dccd; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+    label { display: block; font-size: .8rem; color: #7a6a60; margin: 10px 0 4px; }
+    input[type=text], input[type=password], input[type=tel], input[type=email], input[type=datetime-local] {
+      width: 100%; padding: 10px; border: 1px solid #d9c9b5; border-radius: 8px; font-size: 1rem; background: #fff; }
+    .check { display: flex; gap: 8px; align-items: center; margin: 6px 0; font-size: .92rem; color: #3a2e28; }
+    button { padding: 11px 16px; border: 1px solid #3a2e28; border-radius: 8px; background: #3a2e28; color: #fff; font-size: .9rem; cursor: pointer; margin: 14px 8px 0 0; }
+    button.light { background: #fff; color: #3a2e28; }
+    button:disabled { opacity: .5; }
+    #message { margin-top: 14px; font-size: .92rem; white-space: pre-line; }
+    #message.bad { color: #a32d2d; }
+    .small { font-size: .82rem; color: #7a6a60; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Phone bookings &amp; blocked dates</h1>
+
+  <form id="login" class="card">
+    <label for="password">Password</label>
+    <input type="password" id="password" autocomplete="current-password" required>
+    <button type="submit">Sign in</button>
+  </form>
+
+  <div id="app" hidden>
+    <form id="booking" class="card">
+      <label>Items</label>
+      <div id="items"></div>
+      <label for="pickup">Delivery (Pacific time)</label>
+      <input type="datetime-local" id="pickup" required>
+      <label for="ret">Return (Pacific time)</label>
+      <input type="datetime-local" id="ret" required>
+      <label for="firstName">Customer name, or reason for blocking</label>
+      <input type="text" id="firstName">
+      <label for="phone">Phone</label>
+      <input type="tel" id="phone">
+      <label for="email">Email</label>
+      <input type="email" id="email">
+      <label for="address">Delivery street address</label>
+      <input type="text" id="address">
+      <label for="city">City</label>
+      <input type="text" id="city">
+      <label for="zip">ZIP</label>
+      <input type="text" id="zip" inputmode="numeric">
+      <label for="note">Note (how they will pay, anything else)</label>
+      <input type="text" id="note">
+      <button type="button" class="light" id="quoteBtn">Get price</button>
+      <button type="submit">Block these dates</button>
+    </form>
+    <div id="message" role="status"></div>
+    <h2>Upcoming</h2>
+    <div id="list"></div>
+  </div>
+  <div id="loginMessage" class="small"></div>
+</main>
+
+<script src="products.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  let password = '';
+
+  async function api(body) {
+    const res = await fetch('/.netlify/functions/admin-bookings', { method: 'POST', body: JSON.stringify({ ...body, password }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+    return data;
+  }
+
+  // "2026-12-21T10:00" -> "December 21, 2026 at 10:00 AM", the format the booking rules use
+  function display(value) {
+    const m = value.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/);
+    if (!m) return '';
+    const h = Number(m[4]);
+    return `${MONTHS[m[2] - 1]} ${Number(m[3])}, ${m[1]} at ${h % 12 || 12}:${m[5]} ${h < 12 ? 'AM' : 'PM'}`;
+  }
+
+  const money = cents => '$' + (cents / 100).toFixed(2);
+  const when = iso => new Date(iso).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const say = (text, bad) => { $('message').textContent = text; $('message').className = bad ? 'bad' : ''; };
+  const priceText = q => `Subtotal ${money(q.subtotal)}\nSales tax ${money(q.tax)}\nTotal to collect ${money(q.total)}\nDamage deposit normally held: ${money(q.hold)}`
+    + (q.outsideArea ? '\nNote: this ZIP is outside your usual delivery area.' : '');
+
+  function form() {
+    return {
+      items: [...document.querySelectorAll('#items input:checked')].map(i => i.value),
+      pickup: display($('pickup').value), ret: display($('ret').value),
+      customer: Object.fromEntries(['firstName','phone','email','address','city','zip','note'].map(k => [k, $(k).value]))
+    };
+  }
+
+  function line(parent, text, className) {
+    if (!text) return;
+    const el = document.createElement('div');
+    el.textContent = text; // never HTML: names and notes are shown exactly as typed
+    if (className) el.className = className;
+    parent.appendChild(el);
+  }
+
+  async function refresh() {
+    const { bookings } = await api({ action: 'list' });
+    $('list').textContent = '';
+    if (!bookings.length) line($('list'), 'Nothing booked.', 'small');
+    bookings.forEach(b => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      line(card, b.title);
+      line(card, `${when(b.from)} → ${when(b.to)}`, 'small');
+      line(card, [b.name, b.phone].filter(Boolean).join(' · '), 'small');
+      line(card, b.address, 'small');
+      line(card, b.note, 'small');
+      line(card, `${b.orderNumber} · ${b.manual ? 'added by you' : b.unpaid ? 'website checkout, not paid yet' : 'website order'}`, 'small');
+      if (b.manual) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'light';
+        button.textContent = 'Cancel and free dates';
+        button.onclick = async () => {
+          if (!confirm(`Free the dates for ${b.orderNumber}?`)) return;
+          try { await api({ action: 'cancel', orderNumber: b.orderNumber }); say('Dates freed.'); await refresh(); }
+          catch (err) { say(err.message, true); }
+        };
+        card.appendChild(button);
+      }
+      $('list').appendChild(card);
+    });
+  }
+
+  Object.values(PRODUCTS).forEach(p => {
+    const label = document.createElement('label');
+    label.className = 'check';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = p.id;
+    label.append(box, p.title);
+    $('items').appendChild(label);
+  });
+
+  $('login').onsubmit = async e => {
+    e.preventDefault();
+    password = $('password').value;
+    $('loginMessage').textContent = 'Checking…';
+    try {
+      await refresh();
+      $('login').hidden = true;
+      $('app').hidden = false;
+      $('loginMessage').textContent = '';
+      $('password').value = '';
+    } catch (err) { $('loginMessage').textContent = err.message; }
+  };
+
+  $('quoteBtn').onclick = async () => {
+    say('Checking…');
+    try { say(priceText((await api({ action: 'quote', ...form() })).quote)); }
+    catch (err) { say(err.message, true); }
+  };
+
+  $('booking').onsubmit = async e => {
+    e.preventDefault();
+    const button = e.submitter;
+    button.disabled = true;
+    say('Saving…');
+    try {
+      const r = await api({ action: 'create', ...form() });
+      say(`Booked: ${r.orderNumber}. The dates are now blocked.`
+        + (r.quote ? '\n\n' + priceText(r.quote) : '') + (r.warning ? '\n\n' + r.warning : ''));
+      $('booking').reset();
+      await refresh();
+    } catch (err) { say(err.message, true); }
+    button.disabled = false;
+  };
+</script>
+</body>
+</html>

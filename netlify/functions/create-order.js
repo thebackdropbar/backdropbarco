@@ -43,7 +43,7 @@ function readItems(raw) {
       const colors = [...new Set(String(r.variant || '').replace(/^Mix: /, '').split(' + '))];
       const names = p.mixOptions.map(o => o.name);
       if (colors.length < p.mixMin || colors.length > p.mixMax || !colors.every(c => names.includes(c))) {
-        throw new UserError(`Please choose ${p.mixMin} to ${p.mixMax} colors for ${p.title}.`);
+        throw new UserError(`Please choose ${p.mixMin === p.mixMax ? 'exactly ' + p.mixMin : p.mixMin + ' to ' + p.mixMax} colors for ${p.title}.`);
       }
       item.variant = 'Mix: ' + colors.join(' + ');
       item.notes = text(r.notes, 300);

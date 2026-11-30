@@ -710,7 +710,7 @@
     const min = product.mixMin || 2, max = product.mixMax || product.mixOptions.length;
     document.getElementById('mixSection').style.display = 'block';
     const hint = document.getElementById('mixHint');
-    const defaultHint = min === max ? `Pick ${min} colors.` : `Pick ${min} to ${max} colors.`;
+    const defaultHint = min === max ? `Pick exactly ${min} colors.` : `Pick ${min} to ${max} colors.`;
     hint.textContent = defaultHint;
     const wrap = document.getElementById('mixOptions');
     wrap.innerHTML = product.mixOptions.map((o, i) =>
@@ -725,7 +725,7 @@
         } else if (mixSelected.length < max) {
           mixSelected.push(name);
         } else {
-          hint.textContent = `You can pick up to ${max} colors. Tap one you've chosen to remove it.`;
+          hint.textContent = `You can only pick ${max} colors. Tap one you've chosen to remove it.`;
           hint.style.color = '#c9705a';
           return;
         }
@@ -1239,7 +1239,7 @@
       const min = mixProduct.mixMin || 2;
       if (mixSelected.length < min) {
         const hint = document.getElementById('mixHint');
-        hint.textContent = `Please pick at least ${min} colors to mix.`;
+        hint.textContent = `Please pick ${min} colors to mix.`;
         hint.style.color = '#c9705a';
         document.getElementById('mixSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;

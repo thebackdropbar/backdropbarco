@@ -42,7 +42,7 @@ const PRODUCTS = {
       { name: 'White Blossom',swatch: '#f4efe6' },
       { name: 'Garden Mix',   swatch: 'linear-gradient(135deg,#e8553e,#f3c07a,#f2b8c6)' }
     ],
-    mixMin: 2, mixMax: 3
+    mixMin: 2, mixMax: 2
   },
 
   // ── NEON SIGNS ────────────────────────────────────────────

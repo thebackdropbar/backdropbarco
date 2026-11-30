@@ -1,4 +1,5 @@
 // All outgoing email. Every customer-supplied value is escaped.
+const Rules = require('../../booking-rules.js');
 const OWNER = 'info@backdropbarco.com';
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = cents => `$${(cents / 100).toFixed(2)}`;
@@ -60,6 +61,7 @@ function confirmation(order) {
     subject: `✨ Booking Confirmed — ${order.order_number}`,
     html: layout('Booking Confirmation', `You're all set, ${esc(c.firstName)}!`,
       `Your order <strong>${esc(order.order_number)}</strong> is confirmed and your payment has been processed.`,
+      (order.items.some(i => i.mode === 'buy') ? section('Shipping Time', Rules.SHIP_NOTICE) : '') +
       section('Your Order', itemsHtml(order)) + section('Payment', totalsHtml(t)) + hold +
       section('Details', detailsHtml(c)) +
       section('Cancellation Policy', `10+ days before event — full refund<br>2–10 days before event — 50% refund<br>Within 48 hours — no refund<br>${t.rent ? `<a href="${manage}" style="color:#a32d2d;">View or cancel your reservation</a>` : 'Questions about a purchase? Reply to this email.'}`))

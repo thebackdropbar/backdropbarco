@@ -287,7 +287,7 @@
       document.getElementById('bookingImg').replaceChildren(img);
     }
     set('bookingName', order.items.map(i => i.title).join(', '));
-    set('bookingVariant', order.items.map(i => `${i.variant ? i.variant + ' · ' : ''}Qty ${i.qty}${i.mode === 'buy' ? ' (purchase)' : ''}`).join('; '));
+    set('bookingVariant', order.items.map(i => `${i.variant ? i.variant + ' · ' : ''}Qty ${i.qty}${i.mode === 'buy' ? ' (purchase, shipment takes up to 15 weeks)' : ''}`).join('; '));
     set('bookingStatus', { confirmed: 'Confirmed', cancelled: 'Cancelled', cancelling: 'Cancellation in progress', pending: 'Awaiting payment' }[order.status] || 'Not active');
     const rentals = order.items.filter(i => i.mode !== 'buy');
     const dates = key => rentals.map(i => rentals.length > 1 ? `${i.title}: ${i[key]}` : i[key]).join('\n') || '—';

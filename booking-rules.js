@@ -3,6 +3,7 @@
   const SHIPPING_CENTS = 10000; // purchases delivered outside the Bay Area
   const TURNAROUND_MS = 24 * 3600000; // time needed between two rentals of the same item
   const MAX_MONTHS_AHEAD = 12;
+  const SHIP_NOTICE = 'Purchased items: shipment takes up to 15 weeks.'; // change the lead time here
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
   // "December 10, 2026 at 10:00 AM" (always Pacific time) -> parts
@@ -91,6 +92,6 @@
     return { lines, rent, buy, subtotal, rentTax, tax, shipping, total: subtotal + (tax || 0) + shipping, hold };
   }
 
-  const api = { MONTHS, TURNAROUND_MS, MAX_MONTHS_AHEAD, latestPickup, clashes, neonDatesOk, parts, toDate, rentalDays, durationLabel, isBuy, inventory, normalizeZip, quote };
+  const api = { SHIP_NOTICE, MONTHS, TURNAROUND_MS, MAX_MONTHS_AHEAD, latestPickup, clashes, neonDatesOk, parts, toDate, rentalDays, durationLabel, isBuy, inventory, normalizeZip, quote };
   if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(this);

@@ -571,6 +571,13 @@
     note.style = 'font-size:0.6rem;color:#a99589;margin-top:8px;line-height:1.6;';
     note.textContent = 'Tax will be calculated at checkout.';
     rowsEl.appendChild(note);
+    if (cart.some(i => Rules.isBuy(i))) {
+      const ship = document.createElement('div');
+      ship.id = 'shipNotice';
+      ship.style = 'font-size:0.72rem;color:#3a2e28;margin-top:8px;line-height:1.6;';
+      ship.textContent = Rules.SHIP_NOTICE;
+      rowsEl.appendChild(ship);
+    }
 
     totalEl.textContent = '$' + subtotal.toFixed(2);
   }

@@ -71,7 +71,7 @@
   // All money in cents. Prices always come from the catalogue, never from the cart.
   // rates = { rent, buy } as decimals for the delivery addresses; tax is null until they are known
   function quote(items, products, validZips, purchaseZip, rates) {
-    let rent = 0, buy = 0, hold = 0;
+    let rent = 0, taxableRent = 0, buy = 0, hold = 0;
     const lines = items.map(item => {
       const p = products[item.productId];
       if (!p) throw new Error('An item in your cart is no longer available. Please remove it and add it again.');
@@ -80,11 +80,11 @@
       const unit = Math.round((buying ? p.buyPrice : p.price) * 100);
       const days = buying ? 1 : rentalDays(item.pickup, item.ret);
       const cents = unit * qty * days;
-      if (buying) buy += cents; else { rent += cents; hold += Math.round(p.damageHold * 100) * qty; }
+      if (buying) buy += cents; else { rent += cents; if (p.rentTaxed !== false) taxableRent += cents; hold += Math.round(p.damageHold * 100) * qty; }
       return { unit, qty, days, cents, buying };
     });
     const subtotal = rent + buy;
-    const rentTax = rates ? Math.round(rent * rates.rent) : null;
+    const rentTax = rates ? Math.round(taxableRent * rates.rent) : null;
     const tax = rates ? rentTax + Math.round(buy * rates.buy) : null;
     const zip = normalizeZip(purchaseZip);
     const shipping = buy > 0 && zip && !validZips.has(zip) ? SHIPPING_CENTS : 0;

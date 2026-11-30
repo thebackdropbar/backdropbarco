@@ -278,6 +278,14 @@
       return;
     }
     set('orderNumber', `Reservation ${order.orderNumber}`);
+    const photo = order.items.find(i => i.image);
+    if (photo) {
+      const img = document.createElement('img');
+      img.src = photo.image;
+      img.alt = photo.title;
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;';
+      document.getElementById('bookingImg').replaceChildren(img);
+    }
     set('bookingName', order.items.map(i => i.title).join(', '));
     set('bookingVariant', order.items.map(i => `${i.variant ? i.variant + ' · ' : ''}Qty ${i.qty}${i.mode === 'buy' ? ' (purchase)' : ''}`).join('; '));
     set('bookingStatus', { confirmed: 'Confirmed', cancelled: 'Cancelled', cancelling: 'Cancellation in progress', pending: 'Awaiting payment' }[order.status] || 'Not active');

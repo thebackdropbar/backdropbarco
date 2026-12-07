@@ -13,7 +13,7 @@
   const OPEN_NOTICE = `Now booking for ${OPENS_ON} onward. Earlier dates are unavailable.`;
 
   // Change this date whenever you change the wording of rental-agreement.html. Each order records it.
-  const AGREEMENT_VERSION = '2026-11-30';
+  const AGREEMENT_VERSION = '2026-12-06';
 
   // "December 10, 2026 at 10:00 AM" (always Pacific time) -> parts
   function parts(display) {

@@ -33,7 +33,7 @@ const layout = (eyebrow, headline, intro, body) => `<!DOCTYPE html><html><head><
 <div style="font-size:13px;color:#7a6a60;line-height:1.8;">${intro}</div></td></tr>
 ${body}
 <tr><td style="background:#3a2e28;padding:26px 40px;text-align:center;border-radius:0 0 14px 14px;font-size:10px;color:#a99589;line-height:1.9;">
-<a href="mailto:${OWNER}" style="color:#fdf8f3;">${OWNER}</a> · <a href="https://www.instagram.com/thebackdropbarco/" style="color:#fdf8f3;">@thebackdropbarco</a><br>
+<a href="mailto:${OWNER}" style="color:#fdf8f3;">${OWNER}</a> · <a href="tel:+15105523621" style="color:#fdf8f3;">(510) 552-3621</a> · <a href="https://www.instagram.com/thebackdropbarco/" style="color:#fdf8f3;">@thebackdropbarco</a><br>
 The Backdrop Bar · Bay Area, California · backdropbarco.com</td></tr>
 </table></td></tr></table></body></html>`;
 

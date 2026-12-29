@@ -184,6 +184,7 @@
       .top-nav { padding: 14px 20px; }
     }
   </style>
+<script src="meta-pixel.js"></script>
 </head>
 <body>
 
@@ -990,6 +991,7 @@
     // The money has been taken: from here on, never invite the customer to pay again
     sessionStorage.removeItem('tbb_pending');
     localStorage.removeItem('tbb_cart');
+    tbbTrack('Purchase', { value: orderTotalCached, currency: 'USD', content_type: 'product' }, order.orderNumber);
     let result = null;
     try { result = await call('finalize-order', { orderNumber: order.orderNumber, token: order.token }); }
     catch (e) { console.error(e); }

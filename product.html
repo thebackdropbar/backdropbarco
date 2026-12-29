@@ -335,6 +335,7 @@
       .top-nav { padding: 14px 20px; }
     }
   </style>
+<script src="meta-pixel.js"></script>
 </head>
 <body>
 
@@ -1331,6 +1332,7 @@
       id: item.id + n + 1, productId: sign.id, productType: 'neon', damageHold: sign.damageHold, notes: ''
     }));
     localStorage.setItem('tbb_cart', JSON.stringify(cart));
+    tbbTrack('AddToCart', { content_ids: [productId], content_name: title, content_type: 'product', value: price * qty, currency: 'USD' });
     addonSelected.clear(); // so a second click doesn't add the signs again
     updateAddonCards();
 

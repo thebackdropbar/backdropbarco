@@ -1,9 +1,19 @@
 // Pricing and date rules shared by the website and the server, so both always agree.
 (function (root) {
+  // Selling switch. false = the Buy button shows "Coming soon" and purchases are refused. true = selling is on.
+  const SALES_OPEN = false;
   const SHIPPING_CENTS = 10000; // purchases delivered outside the Bay Area
   const TURNAROUND_MS = 24 * 3600000; // time needed between two rentals of the same item
   const MAX_MONTHS_AHEAD = 12;
+  const SHIP_NOTICE = 'Purchased items: shipment takes up to 15 weeks.'; // change the lead time here
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  // First date a customer can book on the website. The notices disappear by themselves on this day.
+  const OPENS_ON = 'January 20, 2027';
+  const OPEN_NOTICE = `Now booking for ${OPENS_ON} onward. Earlier dates are unavailable.`;
+
+  // Change this date whenever you change the wording of rental-agreement.html. Each order records it.
+  const AGREEMENT_VERSION = '2026-12-06';
 
   // "December 10, 2026 at 10:00 AM" (always Pacific time) -> parts
   function parts(display) {
@@ -29,6 +39,14 @@
     }
     return new Date(t);
   }
+
+  const opensAt = () => toDate(`${OPENS_ON} at 12:00 AM`);
+  const beforeOpening = instant => instant < opensAt();
+  // Same test for a calendar square (year, month 0-11, day)
+  const dayBeforeOpening = (y, m, d) => {
+    const o = parts(`${OPENS_ON} at 12:00 AM`);
+    return Date.UTC(y, m, d) < Date.UTC(o.y, o.m, o.d);
+  };
 
   // Calendar days between the two dates; same-day counts as 1
   function rentalDays(pickup, ret) {
@@ -91,6 +109,22 @@
     return { lines, rent, buy, subtotal, rentTax, tax, shipping, total: subtotal + (tax || 0) + shipping, hold };
   }
 
-  const api = { MONTHS, TURNAROUND_MS, MAX_MONTHS_AHEAD, latestPickup, clashes, neonDatesOk, parts, toDate, rentalDays, durationLabel, isBuy, inventory, normalizeZip, quote };
+  const api = { AGREEMENT_VERSION, OPENS_ON, OPEN_NOTICE, beforeOpening, dayBeforeOpening, SALES_OPEN, SHIP_NOTICE, MONTHS, TURNAROUND_MS, MAX_MONTHS_AHEAD, latestPickup, clashes, neonDatesOk, parts, toDate, rentalDays, durationLabel, isBuy, inventory, normalizeZip, quote };
   if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
+
+  // Anything marked data-selling-only shows only while selling is switched on
+  if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', () => {
+    if (SALES_OPEN) document.querySelectorAll('[data-selling-only]').forEach(el => { el.style.display = ''; });
+  });
+
+  // Fill in every <div class="open-notice"> until the opening date
+  if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', () => {
+    if (!beforeOpening(new Date())) return;
+    document.querySelectorAll('.open-notice').forEach(el => {
+      el.textContent = OPEN_NOTICE;
+      el.style.cssText = 'background:#f1e4d6;color:#3a2e28;border:1px solid #c9b49a;border-radius:8px;padding:10px 14px;margin:0 0 12px;text-align:center;font:400 0.75rem/1.6 Jost,sans-serif;letter-spacing:0.04em;';
+      if (el.dataset.banner !== undefined) el.style.cssText += 'margin:0;border-radius:0;border-width:1px 0;';
+      el.hidden = false;
+    });
+  });
 })(this);

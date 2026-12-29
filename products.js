@@ -1,6 +1,6 @@
 // ── The Backdrop Bar — Product Catalogue
-// rentTaxed: false = bought ready-made, sales tax paid at purchase, rented unmodified,
-// so the rental is not taxed again. Walls (and any item without this) are taxed.
+// All rentals are taxed. To stop taxing an item (only if your accountant confirms sales tax was
+// paid on its full purchase price and it is rented unmodified), add  rentTaxed: false  to it.
 const PRODUCTS = {
 
   // ── FLOWER WALLS ──────────────────────────────────────────
@@ -49,13 +49,13 @@ const PRODUCTS = {
   'oh-baby-neon': {
     id: 'oh-baby-neon', title: '"Oh Baby!" Neon Sign', price: 50,
     category: 'Neon Signs', size: 'TBD', damageHold: 50,
-    type: 'neon', rentTaxed: false, thumb: 'photos/oh-baby-neon-thumb.jpg', images: ['photos/oh-baby-neon.jpg', 'photos/oh-baby-neon-2.jpg'], section: 'neon',
+    type: 'neon', thumb: 'photos/oh-baby-neon-thumb.jpg', images: ['photos/oh-baby-neon.jpg', 'photos/oh-baby-neon-2.jpg'], section: 'neon',
     addonOnly: true // can only be added with a backdrop
   },
   'will-you-marry-me-neon': {
     id: 'will-you-marry-me-neon', title: '"Will You Marry Me?" Neon Sign', price: 50,
     category: 'Neon Signs', size: 'TBD', damageHold: 50,
-    type: 'neon', rentTaxed: false, thumb: 'photos/will-you-marry-me-neon-thumb.jpg', images: ['photos/will-you-marry-me-neon.jpg', 'photos/will-you-marry-me-neon-2.jpg'], section: 'neon',
+    type: 'neon', thumb: 'photos/will-you-marry-me-neon-thumb.jpg', images: ['photos/will-you-marry-me-neon.jpg', 'photos/will-you-marry-me-neon-2.jpg'], section: 'neon',
     addonOnly: true
   }
 

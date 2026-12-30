@@ -49,6 +49,18 @@
   force = true
 
 [[redirects]]
+  from = "/analytics-setup.sql"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/ANALYTICS-SETUP.md"
+  to = "/index.html"
+  status = 404
+  force = true
+
+[[redirects]]
   from = "/.netlify/functions/*"
   to = "/.netlify/functions/:splat"
   status = 200

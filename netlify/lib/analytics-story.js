@@ -316,7 +316,7 @@ function story({ rows, sessions, orders = [], titles = {}, types = {}, isLive, r
     if (ph) hl.push({ tag: 'On phones', big: pct(ph.visits / total), sub: tp ? 'top place: ' + tp.name : 'of visits' });
   }
 
-  return { range: { from, to, label: rangeLabel }, headlines: lines, highlights: hl, funnel, activity: { daily, heat, hours, weekdays: WD.map(d => ({ day: d, visits: wdays[d] })), dayHours }, clicks, exits, dates: dateDemand, sources, audience, outcomes: Object.fromEntries(Object.entries(OUTCOMES).map(([k, v]) => [k, v.label])) };
+  return { range: { from, to, label: rangeLabel }, headlines: lines, highlights: hl, funnel, activity: { daily, heat, hours, weekdays: WD.map(d => ({ day: d, visits: wdays[d] })), dayHours }, clicks, exits, dates: dateDemand, sources, audience, outcomes: Object.fromEntries(Object.entries(OUTCOMES).map(([k, v]) => [k, v.label])), outcomesShort: Object.fromEntries(Object.entries(OUTCOMES).map(([k, v]) => [k, v.short || (k === 'booked' ? 'Booked' : 'Contacted you')])) };
 }
 
 module.exports = { buildSessions, story, friendlyName, channel, isProbe, dayKey, hourOf, OUTCOMES };

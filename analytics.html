@@ -133,6 +133,29 @@
     .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
     .why { font-size: .78rem; color: #717171; }
     details summary { cursor: pointer; font-size: .9rem; padding: 6px 0; }
+  
+    .sec { margin-top: 34px; }
+    .sec > h2 { font-size: 1.7rem; }
+    .kpis { display: grid; gap: 10px; grid-template-columns: repeat(4, 1fr); margin-top: 14px; }
+    .kpis .stat .n { font-size: 1.7rem; }
+    @media (max-width: 520px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .search { width: 100%; padding: 13px 16px 13px 42px; border: 1px solid #b0b0b0; border-radius: 999px; font-size: .95rem; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%23717171' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M13 13l4 4'/%3E%3C/svg%3E") no-repeat 16px 50%; }
+    .search:focus { outline: none; border-color: #222; box-shadow: inset 0 0 0 1px #222; }
+    .tap { cursor: pointer; }
+    .tap:hover .nm { text-decoration: underline; }
+    details.more { border: 1px solid #ddd; border-radius: 16px; background: #fff; margin-top: 10px; padding: 0 18px; }
+    details.more > summary { list-style: none; cursor: pointer; padding: 16px 0; font-size: 1.05rem; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    details.more > summary::-webkit-details-marker { display: none; }
+    details.more > summary::after { content: '+'; font-size: 1.4rem; font-weight: 400; color: #717171; }
+    details.more[open] > summary::after { content: '\2212'; }
+    details.more .inner { padding-bottom: 18px; }
+    details.more .hint { font-weight: 400; color: #717171; font-size: .82rem; margin-left: 8px; }
+    .more .card { box-shadow: none; }
+    .more h3:first-child { margin-top: 4px; }
+    .two.tight { margin-top: 14px; }
+    .pill { display: inline-block; } .pill::first-letter { text-transform: uppercase; }
+    .hbar .nm::first-letter { text-transform: uppercase; }
+    .gone { color: #717171; font-size: .82rem; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -156,153 +179,95 @@
       <div class="chips" id="chips">
         <button class="chip" data-r="today" type="button">Today</button>
         <button class="chip" data-r="yesterday" type="button">Yesterday</button>
-        <button class="chip" data-r="7" type="button">Last 7 days</button>
-        <button class="chip" data-r="30" type="button">Last 30 days</button>
-        <button class="chip" data-r="90" type="button">Last 90 days</button>
+        <button class="chip" data-r="7" type="button">7 days</button>
+        <button class="chip" data-r="30" type="button">30 days</button>
+        <button class="chip" data-r="90" type="button">90 days</button>
         <button class="chip" data-r="custom" type="button">Pick dates</button>
-        <button class="chip" id="refresh" type="button" title="Reload now">Refresh</button>
       </div>
       <div class="custom" id="custom" hidden>
         <div><label for="from">From</label><input type="date" id="from"></div>
         <div><label for="to">To</label><input type="date" id="to"></div>
         <button type="button" id="applyCustom">Show</button>
       </div>
-      <p class="rangeText" id="rangeText"></p>
-      <div class="tabs" id="tabs">
-        <button class="tab" data-t="summary" type="button">Summary</button>
-        <button class="tab" data-t="visitors" type="button">Visitors</button>
-        <button class="tab" data-t="clicks" type="button">Clicks</button>
-        <button class="tab" data-t="exits" type="button">Why they left</button>
-        <button class="tab" data-t="dates" type="button">Dates &amp; items</button>
-        <button class="tab" data-t="sources" type="button">Sources</button>
-        <button class="tab" data-t="audience" type="button">Audience</button>
-        <button class="tab" data-t="money" type="button">Money</button>
-      </div>
+      <p class="rangeText" id="rangeText" style="padding-bottom:10px"></p>
     </div>
 
-    <!-- SUMMARY -->
-    <section class="pane" id="p-summary">
-      <h2 id="sumTitle">The short version</h2>
-      <p class="sub" id="sumSub">Pacific time. A “visit” is one trip to the site; a “visitor” is one browser.</p>
-      <div class="grid" id="stats"></div>
-      <h3>What stands out</h3>
-      <div class="tiles" id="tiles"></div>
-      <h3>How far visits got</h3>
-      <div class="card funnel" id="funnel"></div>
-      <h3>Visits per day</h3>
-      <div class="card"><div class="bars" id="sumDaily"></div><div class="axis" id="sumDailyAxis"></div></div>
-      <p class="note" id="botNote" hidden></p>
-      <p class="note" id="trunc" hidden>Very high traffic: only the most recent 60,000 actions are included.</p>
-    </section>
+    <div class="kpis" id="stats"></div>
+    <p class="gone" id="botNote" hidden></p>
+    <p class="gone" id="trunc" hidden>Very high traffic: only the most recent 60,000 actions are included.</p>
 
-    <!-- VISITORS -->
-    <section class="pane" id="p-visitors" hidden>
-      <h2>Who visited, and when?</h2>
-      <p class="sub">Tap a day or an hour to see just those visits. Tap a visit to see everything that person did, step by step.</p>
-      <div class="card"><strong style="font-size:.9rem">Visits per day</strong><div class="bars" id="vDaily"></div><div class="axis" id="vDailyAxis"></div></div>
-      <div class="two" style="margin-top:12px">
-        <div class="card"><strong style="font-size:.9rem" id="hoursTitle">Visits by hour</strong><div class="bars" id="vHours"></div><div class="axis"><span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>11pm</span></div></div>
-        <div class="card"><strong style="font-size:.9rem">Busiest times (day of week × hour)</strong><div class="heat" id="heat"></div><p class="note">Darker means more visits. Tap a square to filter.</p></div>
-      </div>
-      <h3>Every visit</h3>
+    <!-- 1. VISITORS -->
+    <section class="sec" id="visitors">
+      <h2>Visitors</h2>
+      <p class="sub">Who, what, where and when. Tap a visit to see every step they took.</p>
+      <div class="card"><strong style="font-size:.95rem" id="timeTitle"></strong><div class="bars" id="timeBars"></div><div class="axis" id="timeAxis"></div>
+        <div id="hourWrap" hidden style="margin-top:18px"><strong style="font-size:.95rem" id="hourTitle"></strong><div class="bars" id="hourBars"></div><div class="axis"><span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>11pm</span></div></div></div>
+      <div style="margin-top:14px"><input class="search" id="q" type="search" placeholder="Search a city, device, source or page" autocomplete="off"></div>
       <div class="filters" id="filters"></div>
-      <div class="card" id="visitList"></div>
+      <div class="card" id="visitList" style="padding-top:6px;padding-bottom:6px"></div>
       <p style="text-align:center;margin-top:12px"><button class="light" id="moreVisits" type="button" hidden>Show more</button></p>
       <p class="note" id="visitNote"></p>
     </section>
 
-    <!-- CLICKS -->
-    <section class="pane" id="p-clicks" hidden>
-      <h2>What did they click?</h2>
-      <p class="sub">Buttons and links people tapped. Text typed into forms is never recorded.</p>
-      <div class="grid" id="clickStats"></div>
-      <h3>Most clicked</h3>
-      <div class="card scroll-x" id="clicksTop"></div>
-      <h3>Clicks on each page</h3>
-      <div id="clicksByPage"></div>
-    </section>
-
-    <!-- EXITS -->
-    <section class="pane" id="p-exits" hidden>
-      <h2>Where did they leave, and why?</h2>
-      <p class="sub">Each visit is sorted by the last thing the site saw it do. This shows <em>where</em> people stopped. The site can’t see their thoughts, so “why” is the most likely cause from what was recorded.</p>
-      <div class="card" id="outcomes"></div>
-      <h3>Specific problems people ran into</h3>
-      <div class="card" id="problems"></div>
-      <h3>The last page before leaving</h3>
-      <div class="card scroll-x" id="exitPages"></div>
-      <h3>Carts left behind</h3>
-      <div class="card scroll-x" id="abandoned"></div>
-    </section>
-
-    <!-- DATES & ITEMS -->
-    <section class="pane" id="p-dates" hidden>
-      <h2>Which dates and items do they want?</h2>
-      <p class="sub">Dates come from the calendar searches visitors made and from bookings. A bigger number means more people wanted that day.</p>
-      <div class="grid" id="dateStats"></div>
-      <h3>Calendar of demand</h3>
-      <div class="card"><div class="months" id="calendar"></div>
-        <div class="legend"><span><i style="background:#f7f7f7"></i>No searches</span><span><i style="background:#ffd1da"></i>Some</span><span><i style="background:#ff385c"></i>Busy</span><span><i style="background:#f7f7f7;box-shadow:inset 0 0 0 2px #c13515"></i>Someone hit a taken day</span><span><i style="background:#008a05;border-radius:50%;width:8px;height:8px"></i>Booked</span></div></div>
-      <div class="two">
-        <div><h3>Which days of the week</h3><div class="card"><div class="bars" id="wdBars"></div><div class="axis" id="wdAxis"></div></div></div>
-        <div><h3>Which months</h3><div class="card"><div id="monthBars"></div></div></div>
+    <!-- 2. CLICKS + WHERE THEY STOPPED -->
+    <section class="sec" id="clicks">
+      <h2>What they clicked, and where they stopped</h2>
+      <div class="two tight">
+        <div class="card"><strong style="font-size:.95rem">Most clicked</strong><div id="clicksTop" style="margin-top:8px"></div></div>
+        <div class="card"><strong style="font-size:.95rem">How visits ended</strong><div id="outcomes" style="margin-top:8px"></div></div>
       </div>
-      <h3>Most wanted dates</h3>
-      <div class="card scroll-x" id="topDates"></div>
-      <h3>Which items are popular</h3>
-      <p class="sub">An item people look at but never book often needs a better photo or price. “Taken” means the date they tried was already booked: demand you could not serve.</p>
-      <div class="card scroll-x" id="items"></div>
-      <div class="two">
-        <div><h3>Neon sign add-on</h3><div class="card" id="neon"></div></div>
-        <div><h3>Coming up in the next 7 days</h3><div class="card scroll-x" id="upcoming"></div></div>
-      </div>
+      <div class="card" id="problemsCard" style="margin-top:12px" hidden><strong style="font-size:.95rem">Problems people ran into</strong><div id="problems" style="margin-top:6px"></div></div>
     </section>
 
-    <!-- SOURCES -->
-    <section class="pane" id="p-sources" hidden>
-      <h2>What brought them to the site?</h2>
-      <p class="sub">“Looked” means they opened a backdrop page. Add <code>?utm_source=facebook&amp;utm_medium=paid_social&amp;utm_campaign=...&amp;utm_content=...</code> to an ad’s link to see each ad separately.</p>
-      <div class="card scroll-x" id="channels"></div>
-      <h3>Each ad</h3>
-      <div class="card scroll-x" id="ads"></div>
-      <h3>Instagram vs Facebook</h3>
-      <p class="sub">Based on the app the visitor was in when they tapped your ad or link.</p>
-      <div class="card scroll-x" id="placements"></div>
+    <!-- 3. ITEMS -->
+    <section class="sec" id="items">
+      <h2>Items people looked at</h2>
+      <p class="sub">Sorted by bookings, then carts, then views.</p>
+      <div class="card scroll-x" id="itemsTable"></div>
     </section>
 
-    <!-- AUDIENCE -->
-    <section class="pane" id="p-audience" hidden>
-      <h2>Where are they, and what are they using?</h2>
-      <div class="two">
-        <div><h3>Phone, computer or tablet</h3><div class="card" id="devices"></div></div>
-        <div><h3>Browser or app</h3><div class="card" id="browsers"></div></div>
-      </div>
-      <div class="two">
-        <div><h3>Where they are</h3><div class="card" id="regions"></div></div>
-        <div><h3>New vs returning</h3><div class="card scroll-x" id="newRet"></div></div>
-      </div>
-      <h3>Cities</h3>
-      <div class="card scroll-x" id="cities"></div>
-    </section>
-
-    <!-- MONEY -->
-    <section class="pane" id="p-money" hidden>
-      <h2>Money</h2>
-      <p class="sub">Revenue is before sales tax and after refunds. Cost numbers use the ad spend you type in below (Meta does not send it to the site).</p>
-      <div class="grid" id="moneyStats"></div>
-      <div class="card" style="margin-top:12px"><strong style="font-size:.9rem">Revenue per day</strong><div class="bars" id="revDaily"></div><div class="axis" id="revAxis"></div></div>
-      <div class="card" style="margin-top:12px">
-        <strong style="font-size:.9rem">Add what you spent on ads</strong>
-        <form id="spendForm" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
+    <!-- MORE -->
+    <section class="sec" id="more">
+      <h2>More detail</h2>
+      <details class="more"><summary>Highlights and how far visits got</summary><div class="inner">
+        <div class="tiles" id="tiles"></div>
+        <h3>How far visits got</h3>
+        <div class="funnel" id="funnel"></div>
+      </div></details>
+      <details class="more"><summary>Dates people want</summary><div class="inner">
+        <div class="grid" id="dateStats"></div>
+        <h3>Calendar</h3>
+        <div class="months" id="calendar"></div>
+        <div class="legend"><span><i style="background:#f7f7f7"></i>No searches</span><span><i style="background:#ffd1da"></i>Some</span><span><i style="background:#ff385c"></i>Busy</span><span><i style="background:#f7f7f7;box-shadow:inset 0 0 0 2px #c13515"></i>Someone hit a taken day</span><span><i style="background:#008a05;border-radius:50%;width:8px;height:8px"></i>Booked</span></div>
+        <h3>Most wanted dates</h3>
+        <div class="scroll-x" id="topDates"></div>
+        <div class="two"><div><h3>Days of the week</h3><div class="bars" id="wdBars"></div><div class="axis" id="wdAxis"></div></div>
+        <div><h3>Months</h3><div id="monthBars"></div></div></div>
+        <div class="two"><div><h3>Neon sign add-on</h3><div id="neon"></div></div><div><h3>Next 7 days</h3><div class="scroll-x" id="upcoming"></div></div></div>
+      </div></details>
+      <details class="more"><summary>Where they came from</summary><div class="inner">
+        <div class="scroll-x" id="channels"></div>
+        <h3>Each ad</h3><div class="scroll-x" id="ads"></div>
+        <h3>Instagram vs Facebook</h3><div class="scroll-x" id="placements"></div>
+        <p class="note">Add <code>?utm_source=facebook&amp;utm_medium=paid_social&amp;utm_campaign=...&amp;utm_content=...</code> to an ad’s link to see each ad separately.</p>
+      </div></details>
+      <details class="more"><summary>Who they are and what they use</summary><div class="inner">
+        <div class="two"><div><h3>Phone or computer</h3><div id="devices"></div></div><div><h3>Browser or app</h3><div id="browsers"></div></div></div>
+        <div class="two"><div><h3>Where they are</h3><div id="regions"></div></div><div><h3>New or returning</h3><div class="scroll-x" id="newRet"></div></div></div>
+        <h3>Cities</h3><div class="scroll-x" id="cities"></div>
+      </div></details>
+      <details class="more"><summary>Money and ad spend</summary><div class="inner">
+        <div class="grid" id="moneyStats"></div>
+        <h3>Revenue per day</h3><div class="bars" id="revDaily"></div><div class="axis" id="revAxis"></div>
+        <h3>Add what you spent on ads</h3>
+        <form id="spendForm" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">
           <div><label for="spendDay">Day</label><input type="date" id="spendDay" required></div>
-          <div><label for="spendAmt">Dollars spent</label><input type="number" id="spendAmt" min="0" step="0.01" inputmode="decimal" placeholder="25.00" required style="width:130px;padding:9px;border:1px solid #d9c9b5;border-radius:8px;font-size:.95rem"></div>
+          <div><label for="spendAmt">Dollars spent</label><input type="number" id="spendAmt" min="0" step="0.01" inputmode="decimal" placeholder="25.00" required style="width:130px;padding:9px;border:1px solid #b0b0b0;border-radius:8px;font-size:.95rem"></div>
           <button type="submit">Save</button>
         </form>
-        <p class="note" id="spendMsg"></p>
-        <div id="spendList"></div>
-      </div>
-      <h3>Revenue per ad</h3>
-      <div class="card scroll-x" id="adRevenue"></div>
+        <p class="note" id="spendMsg"></p><div id="spendList"></div>
+        <h3>Revenue per ad</h3><div class="scroll-x" id="adRevenue"></div>
+      </div></details>
     </section>
 
     <div class="card" style="margin-top:28px">
@@ -338,13 +303,12 @@
   };
   const KEY = 'tbb_an_pw';
   let password = '', DATA = null, lastOk = 0, timer = null, busy = false;
-  let range = { kind: '30', from: '', to: '' };
-  let tab = 'summary';
-  const F = { day: '', hour: '', wd: '', device: '', channel: '', outcome: '' };
+  let range = { kind: '7', from: '', to: '' };
+  const F = { day: '', hour: '', outcome: '', q: '' };
   const open = new Set();
-  let shown = 40;
+  let shown = 30;
 
-  /* ---------- small building blocks ---------- */
+  /* ---------- building blocks ---------- */
   function table(el, cols, rows, empty) {
     if (!rows.length) { $(el).innerHTML = '<p class="empty">' + esc(empty || 'Nothing yet.') + '</p>'; return; }
     $(el).innerHTML = '<table><tr>' + cols.map(c => `<th class="${c.r ? 'r' : ''}">${esc(c.h)}</th>`).join('') + '</tr>' +
@@ -356,7 +320,6 @@
     if (top < 2 && !money) top = 2;
     return top;
   }
-  // Vertical bars with a labelled Y axis. pick: tap to select (returns index through data-i)
   function bars(el, items, valueKey, labelFn, o) {
     o = o || {};
     const fmt = o.fmt || (v => String(Math.round(v * 100) / 100));
@@ -364,10 +327,10 @@
     const line = f => `<div class="gl" style="bottom:${f * 100}%"><span>${esc(fmt(top * f))}</span></div>`;
     $(el).innerHTML = line(0) + line(0.5) + line(1) + items.map((i, ix) => `<div class="b${o.pick ? ' pick' : ''}${o.sel === ix ? ' sel' : ''}" data-i="${ix}" title="${esc(labelFn(i))}: ${esc(fmt(i[valueKey]))}" style="height:${Math.max(2, (i[valueKey] / top) * 100)}%"></div>`).join('');
   }
-  function hbars(el, rows, nameKey, valueFn, labelFn, empty) {
+  function hbars(el, rows, nameKey, valueFn, labelFn, empty, extraAttr) {
     if (!rows.length) { $(el).innerHTML = '<p class="empty">' + esc(empty || 'Nothing yet.') + '</p>'; return; }
     const max = Math.max(1, ...rows.map(valueFn));
-    $(el).innerHTML = rows.map(r => `<div class="hbar"><div class="nm">${esc(r[nameKey])}</div><div class="tr"><div class="fl" style="width:${(valueFn(r) / max) * 100}%"></div></div><div class="v">${esc(labelFn(r))}</div></div>`).join('');
+    $(el).innerHTML = rows.map(r => `<div class="hbar${extraAttr ? ' tap' : ''}" ${extraAttr ? extraAttr(r) : ''}><div class="nm">${esc(r[nameKey])}</div><div class="tr"><div class="fl" style="width:${(valueFn(r) / max) * 100}%${r._good ? ';background:#008a05' : ''}"></div></div><div class="v">${esc(labelFn(r))}</div></div>`).join('');
   }
   function axisLabels(el, days) {
     if (!days.length) { $(el).innerHTML = ''; return; }
@@ -376,27 +339,19 @@
   }
   const pillClass = code => (code === 'booked' || code === 'contact') ? 'good' : code === 'error' ? 'bad' : (code === 'checkout' || code === 'cart' || code === 'taken' || code === 'zipout') ? 'warn' : '';
 
-  /* ---------- range + tabs ---------- */
+  /* ---------- date range ---------- */
   function currentRange() {
     const today = ptDay(new Date());
     if (range.kind === 'today') return { from: today, to: today };
     if (range.kind === 'yesterday') { const y = addDays(today, -1); return { from: y, to: y }; }
     if (range.kind === 'custom' && range.from && range.to) return { from: range.from, to: range.to };
-    const n = Number(range.kind) || 30;
+    const n = Number(range.kind) || 7;
     return { from: addDays(today, -(n - 1)), to: today };
   }
   function paintChips() {
     document.querySelectorAll('#chips .chip[data-r]').forEach(b => b.classList.toggle('on', b.getAttribute('data-r') === range.kind));
     $('custom').hidden = range.kind !== 'custom';
   }
-  function showTab(t) {
-    tab = t; store.set('tbb_an_tab', t);
-    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.getAttribute('data-t') === t));
-    document.querySelectorAll('section.pane').forEach(s => s.hidden = s.id !== 'p-' + t);
-    try { history.replaceState(null, '', '#' + t); } catch (e) {}
-    window.scrollTo({ top: 0 });
-  }
-  $('tabs').addEventListener('click', e => { const t = e.target.getAttribute && e.target.getAttribute('data-t'); if (t) showTab(t); });
   $('chips').addEventListener('click', e => {
     const r = e.target.getAttribute && e.target.getAttribute('data-r'); if (!r) return;
     range.kind = r; store.set('tbb_an_range', r); paintChips();
@@ -410,139 +365,122 @@
     store.set('tbb_an_range', 'custom'); store.set('tbb_an_from', range.from); store.set('tbb_an_to', range.to);
     $('message').textContent = ''; clearFilters(); load();
   });
-  $('refresh').addEventListener('click', () => load());
 
-  /* ---------- SUMMARY ---------- */
-  function renderSummary(d) {
-    const s = d.story, sm = d.summary;
-    const f = s.funnel;
-    $('stats').innerHTML = [[num(sm.visitors), 'People'], [num(f[1].count), 'Looked at a backdrop'], [num(f[3].count), 'Added to cart'], [num(f[5].count), 'Booked'], [usd(s.money.revenue), 'Revenue']]
+  /* ---------- top numbers ---------- */
+  function renderTop(d) {
+    const s = d.story, f = s.funnel;
+    $('stats').innerHTML = [[num(d.summary.visitors), 'People'], [num(f[1].count), 'Looked at a backdrop'], [num(f[3].count), 'Added to cart'], [num(f[5].count), 'Booked']]
       .map(x => `<div class="card stat"><div class="n">${x[0]}</div><div class="l">${x[1]}</div></div>`).join('');
-    $('tiles').innerHTML = (s.highlights || []).length ? s.highlights.map(t => `<div class="tile"><div class="tg">${esc(t.tag)}</div><div class="bg${String(t.big).length > 9 ? ' txt' : ''}">${esc(t.big)}</div><div class="sb">${esc(t.sub)}</div></div>`).join('') : '<p class="empty">No visits in this range yet.</p>';
-    const top = Math.max(1, f[0].count);
-    $('funnel').innerHTML = f.map((x, i) => {
-      const prev = i ? f[i - 1].count : 0;
-      const note = i && prev ? `<small>${pct(x.count / prev)} of previous</small>` : '';
-      return `<div class="row"><div class="name">${esc(x.step)}</div><div class="track"><div class="fill" style="width:${(x.count / top) * 100}%"></div></div><div class="num">${num(x.count)}${note}</div></div>`;
-    }).join('');
-    const days = s.activity.daily;
-    bars('sumDaily', days, 'visits', i => niceDay(i.day)); axisLabels('sumDailyAxis', days);
+    const r = d.range;
+    $('rangeText').textContent = (r.from === r.to ? prettyDay(r.from) : prettyDay(r.from) + '  to  ' + prettyDay(r.to)) + ' · Pacific time';
     const bt = d.bots || { sessions: 0 };
     $('botNote').hidden = !bt.sessions;
-    if (bt.sessions) $('botNote').textContent = `Left out of these numbers: ${num(bt.sessions)} likely bot visit${bt.sessions === 1 ? '' : 's'} (` + Object.entries(bt.reasons || {}).map(([k, v]) => v + ' from ' + k).join(', ') + ').';
+    if (bt.sessions) $('botNote').textContent = `Left out: ${num(bt.sessions)} likely bot visit${bt.sessions === 1 ? '' : 's'} (` + Object.entries(bt.reasons || {}).map(([k, v]) => v + ' from ' + k).join(', ') + ').';
     $('trunc').hidden = !d.truncated;
   }
 
-  /* ---------- VISITORS ---------- */
-  function clearFilters() { Object.keys(F).forEach(k => F[k] = ''); shown = 40; }
-  function filtered() {
-    return DATA.visits.filter(v => (!F.day || v.day === F.day) && (F.hour === '' || v.hour === Number(F.hour)) && (!F.wd || v.wd === F.wd) &&
-      (!F.device || v.device === F.device) && (!F.channel || v.channel === F.channel) && (!F.outcome || v.out === F.outcome));
+  /* ---------- 1. visitors ---------- */
+  function clearFilters() { F.day = ''; F.hour = ''; F.outcome = ''; F.q = ''; $('q').value = ''; shown = 30; }
+  function hay(v) {
+    if (!v._h) v._h = [v.who, v.place, v.device, v.browser, v.channel, v.ad, v.campaign, DATA.story.outcomesShort[v.out], DATA.story.outcomes[v.out], v.detail, v.steps.map(s => s[2]).join(' ')].join(' ').toLowerCase();
+    return v._h;
   }
-  function renderVisitors() {
-    const d = DATA, a = d.story.activity, days = a.daily;
-    const di = days.findIndex(x => x.day === F.day);
-    bars('vDaily', days, 'visits', i => niceDay(i.day) + ' (' + i.people + ' people)', { pick: true, sel: di }); axisLabels('vDailyAxis', days);
-    const hrs = F.day && a.dayHours[F.day] ? a.dayHours[F.day] : a.hours;
-    $('hoursTitle').textContent = F.day ? 'Visits by hour on ' + niceDay(F.day) : 'Visits by hour (all days in range)';
-    bars('vHours', hrs.map((n, h) => ({ h, n })), 'n', i => hourLabel(i.h), { pick: true, sel: F.hour === '' ? -1 : Number(F.hour) });
-    const mx = Math.max(1, ...a.heat.flat());
-    const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    let h = '<div></div>' + Array.from({ length: 24 }, (_, i) => `<div class="hh">${i % 6 === 0 ? hourLabel(i) : ''}</div>`).join('');
-    a.heat.forEach((row, r) => {
-      h += `<div class="hl">${WD[r]}</div>` + row.map((n, c) => `<div class="hc${F.wd === WD[r] && F.hour !== '' && Number(F.hour) === c ? ' sel' : ''}" data-wd="${WD[r]}" data-h="${c}" title="${WD[r]} ${hourLabel(c)}: ${n} visit${n === 1 ? '' : 's'}" style="${n ? `background:rgba(255,56,92,${0.15 + 0.85 * n / mx})` : ''}"></div>`).join('');
-    });
-    $('heat').innerHTML = h;
-
-    const chans = [...new Set(d.visits.map(v => v.channel))].sort(), devs = [...new Set(d.visits.map(v => v.device))].sort();
-    const outs = Object.entries(d.story.outcomes);
-    const opt = (val, cur, label) => `<option value="${esc(val)}"${val === cur ? ' selected' : ''}>${esc(label)}</option>`;
+  function filtered() {
+    const words = F.q.toLowerCase().split(/\s+/).filter(Boolean);
+    return DATA.visits.filter(v => (!F.day || v.day === F.day) && (F.hour === '' || v.hour === Number(F.hour)) && (!F.outcome || v.out === F.outcome) && words.every(w => hay(v).indexOf(w) >= 0));
+  }
+  function renderTime() {
+    const a = DATA.story.activity, days = a.daily, single = days.length === 1, day = single ? days[0].day : F.day;
+    if (!single) {
+      const di = days.findIndex(x => x.day === F.day);
+      $('timeTitle').textContent = 'Visits per day' + (F.day ? ' · ' + niceDay(F.day) + ' selected' : ' (tap a day)');
+      bars('timeBars', days, 'visits', i => niceDay(i.day) + ' (' + i.people + ' people)', { pick: true, sel: di }); axisLabels('timeAxis', days);
+    }
+    // hour-by-hour: shown for a single day (or when a day is picked)
+    const hourWrap = $('hourWrap');
+    if (day) {
+      const hrs = (a.dayHours[day] || Array(24).fill(0)).map((n, h) => ({ h, n }));
+      if (single) { $('timeTitle').textContent = 'Visits by hour · ' + niceDay(day); bars('timeBars', hrs, 'n', i => hourLabel(i.h), { pick: true, sel: F.hour === '' ? -1 : Number(F.hour) }); $('timeAxis').innerHTML = '<span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>11pm</span>'; hourWrap.hidden = true; }
+      else { hourWrap.hidden = false; $('hourTitle').textContent = 'Visits by hour · ' + niceDay(day); bars('hourBars', hrs, 'n', i => hourLabel(i.h), { pick: true, sel: F.hour === '' ? -1 : Number(F.hour) }); }
+    } else hourWrap.hidden = true;
+  }
+  function renderFilters() {
     let chips = '';
-    if (F.day) chips += `<button class="fchip" data-clear="day" type="button">${esc(niceDay(F.day))} ✕</button>`;
+    if (F.day && DATA.story.activity.daily.length > 1) chips += `<button class="fchip" data-clear="day" type="button">${esc(niceDay(F.day))} ✕</button>`;
     if (F.hour !== '') chips += `<button class="fchip" data-clear="hour" type="button">${hourLabel(Number(F.hour))} ✕</button>`;
-    if (F.wd) chips += `<button class="fchip" data-clear="wd" type="button">${esc(F.wd)}s ✕</button>`;
-    $('filters').innerHTML = chips +
-      `<select data-f="device"><option value="">Any device</option>${devs.map(x => opt(x, F.device, x)).join('')}</select>` +
-      `<select data-f="channel"><option value="">Any source</option>${chans.map(x => opt(x, F.channel, x)).join('')}</select>` +
-      `<select data-f="outcome"><option value="">Any ending</option>${outs.map(([k, l]) => opt(k, F.outcome, l)).join('')}</select>`;
-    renderVisitList();
+    if (F.outcome) chips += `<button class="fchip" data-clear="outcome" type="button">${esc(DATA.story.outcomesShort[F.outcome])} ✕</button>`;
+    $('filters').innerHTML = chips;
   }
   function pathOf(v) {
     const names = [];
     v.steps.forEach(s => { if (s[1] === 'p') { const n = s[2].replace(/^Looked at /, '').replace(/^Opened the /, ''); const nm = n.charAt(0).toUpperCase() + n.slice(1); if (names[names.length - 1] !== nm) names.push(nm); } });
     return names.length > 5 ? names.slice(0, 4).join(' → ') + ` → … +${names.length - 4} more` : names.join(' → ');
   }
+  function renderVisitors() {
+    renderTime(); renderFilters(); renderVisitList();
+  }
   function renderVisitList() {
-    const all = filtered(), list = all.slice(0, shown);
-    if (!all.length) { $('visitList').innerHTML = '<p class="empty">No visits match. Try clearing a filter or picking a wider date range.</p>'; $('moreVisits').hidden = true; $('visitNote').textContent = ''; return; }
-    const out = DATA.story.outcomes;
+    const all = filtered(), list = all.slice(0, shown), short = DATA.story.outcomesShort;
+    if (!all.length) { $('visitList').innerHTML = '<p class="empty" style="padding:14px 0">No visits match. Clear a filter or pick a wider date range.</p>'; $('moreVisits').hidden = true; $('visitNote').textContent = ''; return; }
     $('visitList').innerHTML = list.map(v => {
-      const isOpen = open.has(v.id);
       const extra = v.detail && ['error', 'taken', 'zipout'].includes(v.out) ? ' (' + v.detail + ')' : '';
-      let html = `<div class="visit" data-id="${esc(v.id)}"><div class="l1"><b>${esc(niceWhen(v.t))}</b><span class="pill ${pillClass(v.out)}">${esc(out[v.out] || v.out)}</span></div>` +
-        `<div class="l2">${esc(v.who)} · ${v.ret ? 'came back' : 'new'} · ${esc(v.place)} · ${esc(v.device)}${v.browser && /app/.test(v.browser) ? ' (' + esc(v.browser) + ')' : ''} · ${esc(v.channel)}${v.ad ? ' · ' + esc(v.ad) : ''}</div>` +
+      let html = `<div class="visit" data-id="${esc(v.id)}"><div class="l1"><b>${esc(niceWhen(v.t))}</b><span class="pill ${pillClass(v.out)}">${esc(short[v.out] || v.out)}</span></div>` +
+        `<div class="l2">${esc(v.place)} · ${esc(v.device)}${v.browser && /app/.test(v.browser) ? ' (' + esc(v.browser) + ')' : ''} · ${esc(v.channel)}${v.ad ? ' · ' + esc(v.ad) : ''} · ${v.ret ? 'came back' : 'new'}</div>` +
         `<div class="l3">${esc(pathOf(v))}${esc(extra)}</div>`;
-      if (isOpen) html += `<div class="steps">` + v.steps.map(s => `<div class="k-${esc(s[1])}"><span class="t">${esc(clock(s[0]))}</span><span>${esc(s[2])}</span></div>`).join('') +
-        `<div><span class="t">${esc(clock(v.secs || 0))}</span><span style="color:#717171">Time actively on the site: ${esc(dur(v.secs))}</span></div></div>`;
+      if (open.has(v.id)) html += `<div class="steps">` + v.steps.map(s => `<div class="k-${esc(s[1])}"><span class="t">${esc(clock(s[0]))}</span><span>${esc(s[2])}</span></div>`).join('') +
+        `<div><span class="t">${esc(clock(v.secs || 0))}</span><span style="color:#717171">${esc(v.who)} · active on the site ${esc(dur(v.secs))}</span></div></div>`;
       return html + '</div>';
     }).join('');
     $('moreVisits').hidden = all.length <= shown;
-    $('visitNote').textContent = `Showing ${list.length} of ${num(all.length)} matching visit${all.length === 1 ? '' : 's'}.` + (DATA.visitsTotal > DATA.visitsShown ? ` Only the newest ${num(DATA.visitsShown)} of ${num(DATA.visitsTotal)} visits in this range are listed. Pick a shorter range to see older ones.` : '');
+    $('visitNote').textContent = `Showing ${list.length} of ${num(all.length)} visit${all.length === 1 ? '' : 's'}.` + (DATA.visitsTotal > DATA.visitsShown ? ` Only the newest ${num(DATA.visitsShown)} of ${num(DATA.visitsTotal)} in this range are listed. Pick a shorter range to see older ones.` : '');
   }
-  $('vDaily').addEventListener('click', e => { const i = e.target.getAttribute && e.target.getAttribute('data-i'); if (i == null) return; const day = DATA.story.activity.daily[Number(i)].day; F.day = F.day === day ? '' : day; shown = 40; renderVisitors(); });
-  $('vHours').addEventListener('click', e => { const i = e.target.getAttribute && e.target.getAttribute('data-i'); if (i == null) return; F.hour = String(F.hour) === i ? '' : i; shown = 40; renderVisitors(); });
-  $('heat').addEventListener('click', e => { const wd = e.target.getAttribute && e.target.getAttribute('data-wd'); if (!wd) return; const h = e.target.getAttribute('data-h'); if (F.wd === wd && String(F.hour) === h) { F.wd = ''; F.hour = ''; } else { F.wd = wd; F.hour = h; } shown = 40; renderVisitors(); });
-  $('filters').addEventListener('click', e => { const c = e.target.getAttribute && e.target.getAttribute('data-clear'); if (c) { F[c] = ''; shown = 40; renderVisitors(); } });
-  $('filters').addEventListener('change', e => { const f = e.target.getAttribute('data-f'); if (f) { F[f] = e.target.value; shown = 40; renderVisitList(); } });
+  const pick = (el, fn) => $(el).addEventListener('click', e => { const i = e.target.getAttribute && e.target.getAttribute('data-i'); if (i != null) fn(i); });
+  pick('timeBars', i => {
+    const days = DATA.story.activity.daily;
+    if (days.length === 1) F.hour = String(F.hour) === i ? '' : i;
+    else { const day = days[Number(i)].day; F.day = F.day === day ? '' : day; F.hour = ''; }
+    shown = 30; renderVisitors();
+  });
+  pick('hourBars', i => { F.hour = String(F.hour) === i ? '' : i; shown = 30; renderVisitors(); });
+  $('filters').addEventListener('click', e => { const c = e.target.getAttribute && e.target.getAttribute('data-clear'); if (c) { F[c] = ''; shown = 30; renderVisitors(); } });
+  $('q').addEventListener('input', e => { F.q = e.target.value; shown = 30; renderVisitList(); });
   $('visitList').addEventListener('click', e => { const el = e.target.closest && e.target.closest('.visit'); if (!el) return; const id = el.getAttribute('data-id'); open.has(id) ? open.delete(id) : open.add(id); renderVisitList(); });
-  $('moreVisits').addEventListener('click', () => { shown += 40; renderVisitList(); });
+  $('moreVisits').addEventListener('click', () => { shown += 30; renderVisitList(); });
 
-  /* ---------- CLICKS ---------- */
+  /* ---------- 2. clicks + endings ---------- */
   function renderClicks(d) {
     const c = d.story.clicks;
-    $('clickStats').innerHTML = [[num(c.total), 'Total clicks'], [num(c.contactTaps), 'Taps to call, text, email or Instagram']].map(x => `<div class="card stat"><div class="n">${x[0]}</div><div class="l">${x[1]}</div></div>`).join('');
-    table('clicksTop', [{ h: 'Button or link', html: r => esc(r.name) + (r.contact ? ' <span class="pill good">contacting you</span>' : '') }, { h: 'Clicks', k: 'clicks', r: 1 }, { h: 'People', k: 'people', r: 1 }, { h: 'On page', k: 'pages' }], c.top, 'No clicks recorded in this range.');
-    $('clicksByPage').innerHTML = c.byPage.length ? c.byPage.map(p => `<details class="card" style="margin-bottom:8px"><summary><b>${esc(p.page)}</b> · ${num(p.clicks)} click${p.clicks === 1 ? '' : 's'}</summary>` +
-      p.items.map(i => `<div class="hbar"><div class="nm">${esc(i.name)}</div><div class="tr"><div class="fl" style="width:${(i.clicks / p.items[0].clicks) * 100}%"></div></div><div class="v">${num(i.clicks)}</div></div>`).join('') + '</details>').join('') : '<div class="card"><p class="empty">No clicks recorded in this range.</p></div>';
+    hbars('clicksTop', c.top.slice(0, 8), 'name', r => r.clicks, r => num(r.clicks), 'No clicks in this range.');
+    const e = d.story.exits, total = d.story.funnel[0].count, sh = d.story.outcomesShort;
+    const rows = e.good.map(r => ({ name: sh[r.code], count: r.count, code: r.code, _good: true })).concat(e.reasons.slice(0, 6).map(r => ({ name: sh[r.code], count: r.count, code: r.code })));
+    if (!total) $('outcomes').innerHTML = '<p class="empty">No visits in this range.</p>';
+    else hbars('outcomes', rows, 'name', r => r.count, r => num(r.count), '', r => `data-end="${esc(r.code)}"`);
+    const bad = e.details || [];
+    $('problemsCard').hidden = !bad.length;
+    $('problems').innerHTML = bad.map(r => `<div style="padding:5px 0;font-size:.88rem;border-bottom:1px solid #ebebeb">${esc(r.label)}: ${esc(r.text)} <span style="color:#717171">· ${num(r.count)}×</span></div>`).join('');
+  }
+  $('outcomes').addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-end]'); if (!el) return; const c = el.getAttribute('data-end'); F.outcome = F.outcome === c ? '' : c; shown = 30; renderVisitors(); document.getElementById('visitors').scrollIntoView({ behavior: 'smooth' }); });
+
+  /* ---------- 3. items ---------- */
+  function renderItems(d) {
+    table('itemsTable', [{ h: 'Item', k: 'name' }, { h: 'Looked at', k: 'views', r: 1 }, { h: 'Added to cart', k: 'carts', r: 1 }, { h: 'Booked', k: 'booked', r: 1 }], d.story.dates.items, 'No one has looked at an item in this range.');
   }
 
-  /* ---------- EXITS ---------- */
-  const WHY = {
-    error: 'The site showed an error. See the specific errors below, and fix those first.',
-    checkout: 'They reached checkout and stopped. Often the total, the delivery area, or card trouble. Look at errors and ZIP codes below.',
-    cart: 'They added a backdrop but never started checkout. Often price, date doubts, or “I’ll do it later”.',
-    taken: 'The date they tried was already booked. This is demand you could not serve.',
-    zipout: 'They typed a ZIP code outside your delivery area.',
-    datefree: 'They found an open date but did not take the next step.',
-    product: 'They opened a backdrop page and left without picking a date. A better photo, price or clearer dates may help.',
-    browsed: 'They looked around for a bit and left.',
-    bounce: 'They left within seconds without clicking. Often wrong audience, a mis-tap on an ad, or a slow load.',
-    booked: 'These booked.', contact: 'They tapped call, text, email or Instagram. These are real leads.'
-  };
-  function renderExits(d) {
-    const e = d.story.exits, total = d.story.funnel[0].count;
-    const row = (r, good) => `<div class="hbar" style="align-items:flex-start;flex-wrap:wrap"><div class="nm" style="width:46%"><b>${esc(r.label)}</b></div><div class="tr" style="margin-top:2px"><div class="fl" style="width:${total ? (r.count / total) * 100 : 0}%;${good ? 'background:#008a05' : ''}"></div></div><div class="v" style="width:90px">${num(r.count)} · ${pct(total ? r.count / total : 0)}</div>` +
-      `<div class="why" style="width:100%;margin:2px 0 4px">${esc(WHY[r.code] || '')} <a href="#visitors" data-see="${esc(r.code)}" style="color:#222222;font-weight:600">See these visits</a></div></div>`;
-    $('outcomes').innerHTML = total ? (e.good.length ? '<p class="sub" style="margin-bottom:2px"><b>Good endings</b></p>' + e.good.map(r => row(r, true)).join('') : '') +
-      '<p class="sub" style="margin:10px 0 2px"><b>Visits that ended without a booking</b> (share of all visits)</p>' + (e.reasons.length ? e.reasons.map(r => row(r, false)).join('') : '<p class="empty">None.</p>') : '<p class="empty">No visits in this range.</p>';
-    table('problems', [{ h: 'What happened', f: r => r.label }, { h: 'Details', k: 'text' }, { h: 'Visits', k: 'count', r: 1 }], e.details, 'No errors, taken dates or out-of-area ZIP codes in this range.');
-    table('exitPages', [{ h: 'Page', k: 'name' }, { h: 'Views', k: 'views', r: 1 }, { h: 'Visits that ended here', k: 'exits', r: 1 }, { h: 'Left from here', f: r => pct(r.exitRate), r: 1 }, { h: 'Avg time', f: r => dur(r.avgSecs), r: 1 }], e.pages);
-    const ab = d.business.abandoned || { total: 0, recent: [] };
-    if (!ab.recent.length) $('abandoned').innerHTML = '<p class="empty">No abandoned carts in this range.</p>';
-    else { $('abandoned').innerHTML = `<p class="sub">${num(ab.total)} left behind in this range${ab.total > ab.recent.length ? ' (latest ' + ab.recent.length + ' shown)' : ''}.</p><div id="abT"></div>`; table('abT', [{ h: 'When', f: r => niceWhen(new Date(r.when).getTime()) }, { h: 'In the cart', f: r => r.items.join(' + ') }, { h: 'Got to checkout', f: r => r.reachedCheckout ? 'Yes' : 'No' }, { h: 'Came from', f: r => r.source + ' · ' + r.device }], ab.recent); }
+  /* ---------- more detail ---------- */
+  function renderMore(d) {
+    const s = d.story;
+    $('tiles').innerHTML = (s.highlights || []).length ? s.highlights.map(t => `<div class="tile"><div class="tg">${esc(t.tag)}</div><div class="bg${String(t.big).length > 9 ? ' txt' : ''}">${esc(t.big)}</div><div class="sb">${esc(t.sub)}</div></div>`).join('') : '<p class="empty">No visits in this range yet.</p>';
+    const f = s.funnel, top = Math.max(1, f[0].count);
+    $('funnel').innerHTML = f.map((x, i) => { const prev = i ? f[i - 1].count : 0; const note = i && prev ? `<small>${pct(x.count / prev)} of previous</small>` : ''; return `<div class="row"><div class="name">${esc(x.step)}</div><div class="track"><div class="fill" style="width:${(x.count / top) * 100}%"></div></div><div class="num">${num(x.count)}${note}</div></div>`; }).join('');
+    renderDates(d); renderSources(d); renderAudience(d); renderMoney(d);
   }
-  $('outcomes').addEventListener('click', e => { const c = e.target.getAttribute && e.target.getAttribute('data-see'); if (!c) return; e.preventDefault(); clearFilters(); F.outcome = c; renderVisitors(); showTab('visitors'); });
-
-  /* ---------- DATES & ITEMS ---------- */
   function renderDates(d) {
     const x = d.story.dates, b = d.business;
     const topDate = x.top[0], bestWd = x.weekdays.slice().sort((a, c) => c.score - a.score)[0], bestMon = x.months.slice().sort((a, c) => c.score - a.score)[0];
     $('dateStats').innerHTML = [
-      [topDate && topDate.score ? niceDay(topDate.day) : '—', 'Most wanted date'], [bestWd && bestWd.score ? bestWd.day + 's' : '—', 'Most wanted day of week'], [bestMon && bestMon.score ? bestMon.month : '—', 'Busiest month'],
-      [x.leadDays == null ? '—' : (x.leadDays < 1 ? 'same day' : Math.round(x.leadDays) + ' days'), 'Usually search this far ahead']
+      [topDate && topDate.score ? niceDay(topDate.day) : '—', 'Most wanted date'], [bestWd && bestWd.score ? bestWd.day + 's' : '—', 'Most wanted weekday'], [bestMon && bestMon.score ? bestMon.month : '—', 'Busiest month'],
+      [x.leadDays == null ? '—' : (x.leadDays < 1 ? 'same day' : Math.round(x.leadDays) + ' days'), 'Usually search ahead']
     ].map(v => `<div class="card stat"><div class="n" style="font-size:1.2rem">${esc(v[0])}</div><div class="l">${v[1]}</div></div>`).join('');
-
-    // calendar: one grid per month that has anything in it
     const by = {}; x.dates.forEach(o => by[o.day] = o);
     const months = [...new Set(x.dates.map(o => o.day.slice(0, 7)))].sort().slice(0, 8);
     const mx = Math.max(1, ...x.dates.map(o => o.score));
@@ -557,17 +495,13 @@
       }
       return `<div class="cal"><div class="mn">${esc(new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' }))}</div><div class="g">${g}</div></div>`;
     }).join('') : '<p class="empty">No one has searched a date in this range yet.</p>';
-
     bars('wdBars', x.weekdays, 'score', i => i.day); $('wdAxis').innerHTML = x.weekdays.map(w => `<span>${w.day}</span>`).join('');
     hbars('monthBars', x.months, 'month', r => r.score, r => num(r.score) + (r.booked ? ` (${r.booked} booked)` : ''), 'Nothing yet.');
-    table('topDates', [{ h: 'Date', f: r => prettyDay(r.day) }, { h: 'People searched', k: 'people', r: 1 }, { h: 'Taken', k: 'turnedAway', r: 1 }, { h: 'Booked', k: 'booked', r: 1 }, { h: 'Items', f: r => r.products.map(p => p.name).join(', ') }], x.top.filter(r => r.score), 'No dates searched yet.');
-    table('items', [{ h: 'Item', k: 'name' }, { h: 'Looked at', k: 'views', r: 1 }, { h: 'Date searches', k: 'checks', r: 1 }, { h: 'Taken', k: 'turnedAway', r: 1 }, { h: 'In cart', k: 'carts', r: 1 }, { h: 'Booked', k: 'booked', r: 1 }, { h: 'Booked per look', f: r => r.views ? pct(r.bookRate) : '—', r: 1 }], x.items);
+    table('topDates', [{ h: 'Date', f: r => prettyDay(r.day) }, { h: 'Searched', k: 'people', r: 1 }, { h: 'Taken', k: 'turnedAway', r: 1 }, { h: 'Booked', k: 'booked', r: 1 }, { h: 'Items', f: r => r.products.map(p => p.name).join(', ') }], x.top.filter(r => r.score), 'No dates searched yet.');
     const n = x.neon;
     $('neon').innerHTML = `<p style="font-size:1.05rem"><strong>${pct(n.rate)}</strong> of bookings add a neon sign <span style="color:#717171">(${num(n.withNeon)} of ${num(n.bookings)})</span></p>`;
     table('upcoming', [{ h: 'Pickup', k: 'when' }, { h: 'Item', f: r => r.title + (r.qty > 1 ? ' ×' + r.qty : '') }, { h: 'Order', k: 'order' }], b.upcoming || [], 'Nothing scheduled for the next 7 days.');
   }
-
-  /* ---------- SOURCES + AUDIENCE ---------- */
   const conv = [{ h: 'Visits', k: 'visits', r: 1 }, { h: 'Looked', k: 'looked', r: 1 }, { h: 'Cart', k: 'carts', r: 1 }, { h: 'Checkout', k: 'checkout', r: 1 }, { h: 'Booked', k: 'booked', r: 1 }];
   function renderSources(d) {
     const s = d.story.sources;
@@ -576,15 +510,11 @@
     table('placements', [{ h: 'Where', k: 'name' }, { h: 'Visits', k: 'sessions', r: 1 }, { h: 'Cart', k: 'carts', r: 1 }, { h: 'Checkout', k: 'checkout', r: 1 }, { h: 'Booked', k: 'bookings', r: 1 }], d.business.placements || [], 'No Instagram or Facebook visits yet.');
   }
   function renderAudience(d) {
-    const a = d.story.audience, total = Math.max(1, d.story.funnel[0].count);
-    hbars('devices', a.devices, 'name', r => r.visits, r => `${num(r.visits)} · ${pct(r.visits / total)}`);
-    hbars('browsers', a.browsers, 'name', r => r.visits, r => `${num(r.visits)} · ${pct(r.visits / total)}`);
-    hbars('regions', a.regions, 'name', r => r.visits, r => `${num(r.visits)} · ${pct(r.visits / total)}`);
+    const a = d.story.audience, total = Math.max(1, d.story.funnel[0].count), lab = r => `${num(r.visits)} · ${pct(r.visits / total)}`;
+    hbars('devices', a.devices, 'name', r => r.visits, lab); hbars('browsers', a.browsers, 'name', r => r.visits, lab); hbars('regions', a.regions, 'name', r => r.visits, lab);
     table('newRet', [{ h: '', k: 'name' }, ...conv], a.newVsReturning);
     table('cities', [{ h: 'City', k: 'name' }, { h: 'Visits', k: 'visits', r: 1 }, { h: 'People', k: 'people', r: 1 }, { h: 'Looked', k: 'looked', r: 1 }, { h: 'Booked', k: 'booked', r: 1 }], a.places);
   }
-
-  /* ---------- MONEY ---------- */
   function renderMoney(d) {
     const b = d.business, m = b.money || {};
     $('moneyStats').innerHTML = [
@@ -594,7 +524,7 @@
     ].map(x => `<div class="card stat"><div class="n">${x[0]}</div><div class="l">${x[1]}</div></div>`).join('');
     const daily = m.daily || [];
     if (daily.length) { bars('revDaily', daily, 'revenue', i => shortDay(i.day), { fmt: v => '$' + Math.round(v).toLocaleString(), money: true }); axisLabels('revAxis', daily); }
-    $('spendList').innerHTML = (m.spendEntries || []).length ? '<table>' + m.spendEntries.map(x => `<tr><td>${esc(prettyDay(x.day))}</td><td class="r">${usd(x.amount)}</td><td class="r"><button class="light" type="button" data-rm="${esc(x.day)}" style="padding:4px 10px">Remove</button></td></tr>`).join('') + '</table>' : '<p class="empty">No ad spend entered for this range. Add each day’s spend from Meta Ads Manager to see cost per booking.</p>';
+    $('spendList').innerHTML = (m.spendEntries || []).length ? '<table>' + m.spendEntries.map(x => `<tr><td>${esc(prettyDay(x.day))}</td><td class="r">${usd(x.amount)}</td><td class="r"><button class="light" type="button" data-rm="${esc(x.day)}" style="padding:4px 10px">Remove</button></td></tr>`).join('') + '</table>' : '<p class="empty">No ad spend entered for this range.</p>';
     table('adRevenue', [{ h: 'Campaign | ad', k: 'name' }, { h: 'Visits', k: 'sessions', r: 1 }, { h: 'Added to cart', k: 'carts', r: 1 }, { h: 'Booked', k: 'bookings', r: 1 }, { h: 'Revenue', f: r => usd(r.revenue), r: 1 }], b.adRevenue || []);
   }
   $('spendForm').addEventListener('submit', async e => {
@@ -618,9 +548,8 @@
   /* ---------- load + render ---------- */
   function renderAll(d) {
     DATA = d;
-    const r = d.range;
-    $('rangeText').textContent = (r.from === r.to ? prettyDay(r.from) : prettyDay(r.from) + '  to  ' + prettyDay(r.to)) + '  ·  ' + r.days + ' day' + (r.days === 1 ? '' : 's');
-    renderSummary(d); renderVisitors(); renderClicks(d); renderExits(d); renderDates(d); renderSources(d); renderAudience(d); renderMoney(d);
+    if (F.day && !d.story.activity.daily.some(x => x.day === F.day)) F.day = '';
+    renderTop(d); renderVisitors(); renderClicks(d); renderItems(d); renderMore(d);
   }
   function tickLabel() {
     if (!lastOk) return;
@@ -655,14 +584,11 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden && password) load(true); });
   setInterval(tickLabel, 15000);
 
-  // remembered choices
   (function () {
     const r = store.get('tbb_an_range');
     if (r && ['today', 'yesterday', '7', '30', '90', 'custom'].includes(r)) range.kind = r;
-    if (range.kind === 'custom') { range.from = store.get('tbb_an_from') || ''; range.to = store.get('tbb_an_to') || ''; if (!range.from || !range.to) range.kind = '30'; }
-    const h = (location.hash || '').replace('#', ''), t = h || store.get('tbb_an_tab');
-    if (t && document.getElementById('p-' + t)) tab = t;
-    paintChips(); showTab(tab);
+    if (range.kind === 'custom') { range.from = store.get('tbb_an_from') || ''; range.to = store.get('tbb_an_to') || ''; if (!range.from || !range.to) range.kind = '7'; }
+    paintChips();
     if (range.kind === 'custom') { $('from').value = range.from; $('to').value = range.to; }
   })();
   const savedPw = store.get(KEY); if (savedPw) { password = savedPw; load(); }

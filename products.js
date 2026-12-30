@@ -36,11 +36,11 @@ const PRODUCTS = {
     type: 'backdrop', images: ['photos/mix-and-match-wall.jpg', 'photos/mix-and-match-wall-2.jpg'], section: 'backdrops',
     // Colors customers can combine. Edit this list to change the choices shown on the product page.
     mixOptions: [
-      { name: 'Red Rose',     swatch: '#b3152b' },
-      { name: 'Blush Pink',   swatch: '#f2b8c6' },
-      { name: 'Baby Blue',    swatch: '#8fb3ea' },
-      { name: 'White Blossom',swatch: '#f4efe6' },
-      { name: 'Garden Mix',   swatch: 'linear-gradient(135deg,#e8553e,#f3c07a,#f2b8c6)' }
+      { name: 'Golden Gate Garden', swatch: '#b3152b' },
+      { name: 'Pink Painted Ladies', swatch: '#f2b8c6' },
+      { name: 'Bay Blue Blossom', swatch: '#8fb3ea' },
+      { name: 'Half Moon Bloom', swatch: '#f4efe6' },
+      { name: 'Floral Full House', swatch: 'linear-gradient(135deg,#e8553e,#f3c07a,#f2b8c6)' }
     ],
     mixMin: 2, mixMax: 2
   },

@@ -2,7 +2,6 @@
 const crypto = require('crypto');
 const { UserError, post } = require('../lib/core');
 const { loadReport } = require('../lib/analytics-data');
-const { sendSummary } = require('../lib/daily-summary');
 
 const hash = v => crypto.createHash('sha256').update(String(v)).digest();
 async function checkPassword(given) {
@@ -16,7 +15,6 @@ async function checkPassword(given) {
 
 exports.handler = post(async input => {
   await checkPassword(input.password);
-  if (input.action === 'email') return sendSummary({ manual: true }); // "Email me the summary now" button
   const days = Math.min(Math.max(parseInt(input.days, 10) || 30, 1), 180);
   return loadReport(days);
 });

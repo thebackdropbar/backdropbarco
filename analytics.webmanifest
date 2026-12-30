@@ -1,0 +1,10 @@
+{
+  "name": "Backdrop Bar Analytics",
+  "short_name": "Analytics",
+  "start_url": "/analytics.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fdf8f3",
+  "theme_color": "#fdf8f3",
+  "icons": [{ "src": "/analytics-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}

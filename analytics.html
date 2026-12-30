@@ -4,7 +4,13 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="robots" content="noindex, nofollow"/>
-  <title>Site Analytics — The Backdrop Bar</title>
+  <title>Analytics — Backdrop Bar</title>
+  <link rel="manifest" href="/analytics.webmanifest"/>
+  <link rel="apple-touch-icon" href="/analytics-icon.png"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-title" content="Analytics"/>
+  <meta name="theme-color" content="#fdf8f3"/>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { background: #fdf8f3; color: #3a2e28; font-family: -apple-system, 'Segoe UI', sans-serif; line-height: 1.45; }
@@ -39,7 +45,11 @@
     .note { font-size: .8rem; color: #7a6a60; margin-top: 10px; }
     #message { margin: 12px 0; font-size: .92rem; }
     #message.bad { color: #a32d2d; }
-    [hidden] { display: none; }
+    [hidden] { display: none !important; }
+    .live { font-size: .8rem; color: #7a6a60; display: flex; align-items: center; gap: 6px; width: 100%; }
+    .live .dot { width: 8px; height: 8px; border-radius: 50%; background: #2f8f4e; animation: pulse 2s infinite; }
+    .live.stale .dot { background: #c9a98c; animation: none; }
+    @keyframes pulse { 50% { opacity: .35; } }
     .empty { color: #7a6a60; font-size: .88rem; padding: 6px 0; }
   </style>
 </head>
@@ -53,12 +63,15 @@
         <option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="180">Last 180 days</option>
       </select>
       <button class="light" id="refresh" type="button">Refresh</button>
+      <button class="light" id="signout" type="button">Sign out</button>
     </div>
+    <div class="live" id="live" hidden><span class="dot"></span><span id="liveText">Live</span></div>
   </div>
 
   <form id="login" class="card" style="max-width:420px">
     <label for="password">Password (same one as the phone bookings page)</label>
     <input type="password" id="password" autocomplete="current-password" required>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="remember" checked> Keep me signed in on this device</label>
     <button type="submit" style="margin-top:12px">Sign in</button>
   </form>
   <div id="message" role="status"></div>
@@ -176,21 +189,52 @@
     $('trunc').hidden = !d.truncated;
   }
 
-  async function load() {
-    $('message').textContent = 'Loading…'; $('message').className = '';
+  const KEY = 'tbb_an_pw', DAYS = 'tbb_an_days';
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+    del: k => { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  let lastOk = 0, timer = null, busy = false;
+
+  function tickLabel() {
+    if (!lastOk) return;
+    const secs = Math.round((Date.now() - lastOk) / 1000);
+    const stale = secs > 150;
+    $('live').classList.toggle('stale', stale);
+    $('liveText').textContent = (stale ? 'Not updating · last ' : 'Live · updated ') + new Date(lastOk).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) + ' · refreshes every minute';
+  }
+
+  async function load(quiet) {
+    if (busy) return; busy = true;
+    if (!quiet) { $('message').textContent = 'Loading…'; $('message').className = ''; }
     try {
       const res = await fetch('/.netlify/functions/analytics-report', { method: 'POST', body: JSON.stringify({ password, days: Number($('days').value) }) });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not load.');
-      $('login').hidden = true; $('app').hidden = false; $('controls').hidden = false; $('message').textContent = '';
+      if (!res.ok) { const err = new Error(data.error || 'Could not load.'); err.status = res.status; throw err; }
+      $('login').hidden = true; $('app').hidden = false; $('controls').hidden = false; $('live').hidden = false; $('message').textContent = '';
       render(data);
+      lastOk = Date.now(); tickLabel();
+      if (!timer) timer = setInterval(() => { if (!document.hidden) load(true); tickLabel(); }, 60000);
+      if ($('remember').checked) store.set(KEY, password);
     } catch (e) {
-      $('message').textContent = e.message; $('message').className = 'bad';
-    }
+      if (e.status === 401 || e.status === 403) { signOut(); }
+      if (!quiet || e.status === 401 || e.status === 403) { $('message').textContent = e.message; $('message').className = 'bad'; }
+    } finally { busy = false; }
+  }
+  function signOut() {
+    store.del(KEY); password = ''; clearInterval(timer); timer = null; lastOk = 0;
+    $('app').hidden = true; $('controls').hidden = true; $('live').hidden = true; $('login').hidden = false;
   }
   $('login').addEventListener('submit', e => { e.preventDefault(); password = $('password').value; $('password').value = ''; load(); });
-  $('refresh').addEventListener('click', load);
-  $('days').addEventListener('change', load);
+  $('refresh').addEventListener('click', () => load());
+  $('signout').addEventListener('click', () => { signOut(); $('message').textContent = 'Signed out on this device.'; $('message').className = ''; });
+  $('days').addEventListener('change', () => { store.set(DAYS, $('days').value); load(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && password) load(true); });
+  setInterval(tickLabel, 15000);
+
+  const savedDays = store.get(DAYS); if (savedDays && [...$('days').options].some(o => o.value === savedDays)) $('days').value = savedDays;
+  const savedPw = store.get(KEY); if (savedPw) { password = savedPw; load(); }
 
   function ownerUI() {
     let on = false; try { on = localStorage.getItem('tbb_owner') === '1'; } catch (e) {}

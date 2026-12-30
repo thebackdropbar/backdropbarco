@@ -70,6 +70,14 @@ function business({ rows, orders = [], spend = [], days = 30, now = new Date(), 
   }
   const adRevenueTable = Object.values(adMap).map(o => ({ ...o, revenue: Math.round(o.revenue * 100) / 100 })).sort((a, b) => b.revenue - a.revenue || b.sessions - a.sessions).slice(0, 12);
 
+  // ---- Pickups and deliveries in the next 7 days (from every live order, not just this period)
+  const upcoming = [];
+  for (const o of orders.filter(isLive)) for (const i of rentals(o)) {
+    const t = new Date(i.from).getTime();
+    if (t >= now - 12 * 3600000 && t <= now.getTime() + 7 * 86400000) upcoming.push({ t, when: i.pickup || new Date(t).toISOString(), title: i.title || i.productId, qty: Number(i.qty) || 1, order: o.order_number });
+  }
+  upcoming.sort((a, b) => a.t - b.t);
+
   // ---- Dates people ask for (and the ones that were taken)
   const dates = {};
   const upcomingFrom = dayKey(now);
@@ -146,7 +154,7 @@ function business({ rows, orders = [], spend = [], days = 30, now = new Date(), 
   };
 
   return {
-    money, adRevenue: adRevenueTable, wantedDates, weekdayDemand, products, neon, trouble,
+    money, upcoming: upcoming.slice(0, 15), adRevenue: adRevenueTable, wantedDates, weekdayDemand, products, neon, trouble,
     abandoned: { total: abandonedCount, recent: abandoned },
     placements: Object.values(placements).sort((a, b) => b.sessions - a.sessions),
     newVsReturning: group(s => (s.ret ? 'Came back' : 'First visit'), ['First visit', 'Came back']),

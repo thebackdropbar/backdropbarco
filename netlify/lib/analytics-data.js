@@ -2,6 +2,7 @@
 const { PRODUCTS, db, q } = require('./core');
 const { compute } = require('./analytics-calc');
 const { business } = require('./analytics-business');
+const { classify } = require('./bots');
 
 const titles = () => Object.fromEntries(Object.values(PRODUCTS).map(p => [p.id, p.title]));
 const types = () => Object.fromEntries(Object.values(PRODUCTS).map(p => [p.id, p.type]));
@@ -33,10 +34,13 @@ async function loadSpend(sinceDay) {
 
 async function loadReport(days, now = new Date()) {
   const since = new Date(now - (days + 1) * 86400000).toISOString();
-  const [rows, orders, spend] = await Promise.all([loadEvents(since), loadOrders(since).catch(e => { console.error('orders', e.message); return []; }), loadSpend(since.slice(0, 10))]);
+  const [allRows, orders, spend] = await Promise.all([loadEvents(since), loadOrders(new Date(now - 130 * 86400000).toISOString()).catch(e => { console.error('orders', e.message); return []; }), loadSpend(since.slice(0, 10))]);
+  const bot = classify(allRows);
+  const rows = allRows.filter(r => !bot.ids.has(r.session_id));
   const result = compute(rows, { days, products: titles(), now });
   result.business = business({ rows, orders, spend, days, now, titles: titles(), types: types() });
-  result.truncated = rows.length >= 60000;
+  result.bots = bot.summary;
+  result.truncated = allRows.length >= 60000;
   result.days = days;
   return result;
 }

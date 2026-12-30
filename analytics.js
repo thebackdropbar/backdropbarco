@@ -118,12 +118,62 @@
     send('click', { l: label, k: k });
   }, true);
 
-  // Business events from the site's own code (add to cart, purchase and so on)
+  // Business events from the site's own code (add to cart, purchase and so on).
+  // Items added to the cart and the order number of a booking are kept so the dashboard can show abandoned carts and revenue per ad.
   var prior = window.tbbTrack;
-  window.tbbTrack = function (name, data) {
-    try { send('event', { l: String(name), v: data && data.value, k: null }); } catch (e) {}
+  function track(name, data, eventId) {
+    try {
+      var k = null;
+      if (name === 'AddToCart' && data) k = { n: String(data.content_name || '').slice(0, 80), id: String((data.content_ids && data.content_ids[0]) || '').slice(0, 60) };
+      else if (name === 'Purchase' && eventId) k = { oid: String(eventId).slice(0, 40) };
+      send('event', { l: String(name), v: data && data.value, k: k });
+    } catch (e) {}
     if (typeof prior === 'function') return prior.apply(this, arguments);
-  };
+  }
+  try {
+    // If the pixel file sets window.tbbTrack later, keep ours in front of it
+    Object.defineProperty(window, 'tbbTrack', { configurable: true, get: function () { return track; }, set: function (fn) { if (fn !== track) prior = fn; } });
+  } catch (e) { window.tbbTrack = track; }
+
+  // What the site's server says: which dates people check, whether they were free, and anything that fails at checkout
+  var seenChecks = {};
+  var realFetch = window.fetch;
+  if (typeof realFetch === 'function') {
+    window.fetch = function (input, init) {
+      var req = realFetch.apply(this, arguments);
+      try {
+        var url = typeof input === 'string' ? input : (input && input.url) || '';
+        var m = /\/\.netlify\/functions\/([a-z0-9-]+)/.exec(url);
+        if (m && m[1] !== 'track') {
+          var fn = m[1], body = null;
+          try { body = init && typeof init.body === 'string' ? JSON.parse(init.body) : null; } catch (e) {}
+          req.then(function (res) {
+            return res.clone().json().catch(function () { return null; }).then(function (j) {
+              if (fn === 'check-availability' && body && body.product_id && body.pickup_datetime) {
+                var key = body.product_id + '|' + body.pickup_datetime + '|' + body.return_datetime + '|' + (res.ok && j && j.available ? 1 : 0);
+                if (!seenChecks[key]) {
+                  seenChecks[key] = 1;
+                  send('event', { l: 'DateCheck', k: { p: String(body.product_id).slice(0, 60), f: String(body.pickup_datetime).slice(0, 40), t: String(body.return_datetime || '').slice(0, 40), a: res.ok && j && j.available ? 1 : 0 } });
+                }
+              } else if (!res.ok) {
+                send('event', { l: 'SiteError', k: { fn: fn, st: res.status, m: String((j && j.error) || '').slice(0, 120) } });
+              }
+            });
+          }).catch(function () {});
+        }
+      } catch (e) {}
+      return req;
+    };
+  }
+
+  // Delivery ZIP codes people type: inside the delivery area or not (shows where to expand). Only the 5 digits are kept.
+  document.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (!t || t.id !== 'zip') return;
+    var z = String(t.value || '').replace(/\D/g, '').slice(0, 5);
+    if (z.length !== 5 || typeof VALID_ZIPS === 'undefined' || !VALID_ZIPS.has) return;
+    send('event', { l: VALID_ZIPS.has(z) ? 'ZipInArea' : 'ZipOutOfArea', k: { z: z } });
+  }, true);
 
   // Optional Google Analytics 4
   if (GA_ID) {

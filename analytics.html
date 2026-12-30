@@ -17,7 +17,7 @@
     main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 80px; }
     h1 { font-size: 1.45rem; font-weight: 500; }
     h2 { font-size: 1.02rem; font-weight: 600; margin: 30px 0 4px; }
-    .sub { font-size: .84rem; color: #7a6a60; margin-bottom: 10px; }
+    .sub { font-size: .84rem; color: #7a6a60; margin-bottom: 10px; overflow-wrap: anywhere; }
     .top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
     .card { background: #fff; border: 1px solid #e8dccd; border-radius: 12px; padding: 16px; }
     .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
@@ -81,6 +81,24 @@
 
     <div class="grid" id="stats"></div>
 
+    <h2>Money</h2>
+    <p class="sub">Revenue is before sales tax and after refunds. Cost numbers use the ad spend you type in below (Meta does not send it to the site).</p>
+    <div class="grid" id="moneyStats"></div>
+    <div class="card" style="margin-top:12px"><div class="bars" id="revDaily"></div><div class="axis" id="revAxis"></div></div>
+    <div class="card" style="margin-top:12px">
+      <strong style="font-size:.9rem">Add what you spent on ads</strong>
+      <form id="spendForm" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px">
+        <div><label for="spendDay">Day</label><input type="date" id="spendDay" required style="padding:9px;border:1px solid #d9c9b5;border-radius:8px;font-size:1rem"></div>
+        <div><label for="spendAmt">Dollars spent</label><input type="number" id="spendAmt" min="0" step="0.01" inputmode="decimal" placeholder="25.00" required style="width:130px;padding:9px;border:1px solid #d9c9b5;border-radius:8px;font-size:1rem"></div>
+        <button type="submit">Save</button>
+      </form>
+      <p class="note" id="spendMsg"></p>
+      <div id="spendList"></div>
+    </div>
+
+    <h2>Revenue per ad</h2>
+    <div class="card"><div id="adRevenue"></div></div>
+
     <h2>Visitors per day</h2>
     <div class="card"><div class="bars" id="daily"></div><div class="axis" id="dailyAxis"></div></div>
 
@@ -89,6 +107,40 @@
         <div class="card"><div class="bars" id="hours"></div><div class="axis"><span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>11pm</span></div></div></div>
       <div><h2>Which days people visit</h2><p class="sub">Visits by day of the week.</p>
         <div class="card"><div class="bars" id="weekdays"></div><div class="axis" id="wdAxis"></div></div></div>
+    </div>
+
+    <h2>Dates people want</h2>
+    <p class="sub">Event dates visitors checked in the calendar. “Turned away” means the date was already taken, which is demand you could not serve.</p>
+    <div class="two">
+      <div class="card"><div id="wantedDates"></div></div>
+      <div class="card"><p class="sub">Which days of the week people ask for</p><div class="bars" id="wdDemand"></div><div class="axis" id="wdDemandAxis"></div></div>
+    </div>
+
+    <h2>Backdrops: looked at, added, booked</h2>
+    <p class="sub">A backdrop people look at but never book usually needs a better photo or price.</p>
+    <div class="card"><div id="productFunnel"></div></div>
+
+    <h2>Neon sign add-on</h2>
+    <div class="card"><div id="neon"></div></div>
+
+    <h2>Checkout trouble</h2>
+    <p class="sub">Errors people hit, and ZIP codes typed that are outside your delivery area.</p>
+    <div class="two">
+      <div class="card"><div id="errors"></div></div>
+      <div class="card"><div id="zips"></div></div>
+    </div>
+
+    <h2>Carts left behind</h2>
+    <p class="sub">Someone added a backdrop and did not book, and did not book on a later visit either.</p>
+    <div class="card"><div id="abandoned"></div></div>
+
+    <h2>Instagram vs Facebook</h2>
+    <p class="sub">Based on the app the visitor was in when they tapped your ad or link.</p>
+    <div class="card"><div id="placements"></div></div>
+
+    <div class="two">
+      <div><h2>New vs returning</h2><div class="card"><div id="newVsRet"></div></div></div>
+      <div><h2>Phone vs computer</h2><div class="card"><div id="deviceConv"></div></div></div>
     </div>
 
     <h2>Where people drop off</h2>
@@ -120,6 +172,13 @@
     <div class="two">
       <div><h2>Devices and browsers</h2><div class="card"><div id="devices"></div></div></div>
       <div><h2>Where they are</h2><div class="card"><div id="locations"></div></div></div>
+    </div>
+
+    <h2>Daily email</h2>
+    <div class="card">
+      <p class="sub">Every morning around 8 you get an email with yesterday’s numbers, what to look at, and upcoming deliveries.</p>
+      <button class="light" id="emailNow" type="button">Email me the summary now</button>
+      <p class="note" id="emailMsg"></p>
     </div>
 
     <h2>Your own visits</h2>
@@ -187,6 +246,8 @@
     $('devices').innerHTML = '<table>' + d.devices.map(x => `<tr><td>${esc(x.name)}</td><td class="r">${num(x.sessions)}</td></tr>`).join('') + '</table><table style="margin-top:12px">' + d.browsers.map(x => `<tr><td>${esc(x.name)}</td><td class="r">${num(x.sessions)}</td></tr>`).join('') + '</table>';
     table('locations', [{ h: 'City', k: 'name' }, { h: 'Visits', k: 'sessions', r: 1 }], d.locations);
     $('trunc').hidden = !d.truncated;
+
+    renderBusiness(d.business || {});
   }
 
   const KEY = 'tbb_an_pw', DAYS = 'tbb_an_days';
@@ -204,6 +265,74 @@
     $('live').classList.toggle('stale', stale);
     $('liveText').textContent = (stale ? 'Not updating · last ' : 'Live · updated ') + new Date(lastOk).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) + ' · refreshes every minute';
   }
+
+
+  const usd = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: (n % 1) ? 2 : 0, maximumFractionDigits: 2 });
+  const nice = iso => new Date(iso).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const prettyDay = day => new Date(day + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+
+  function renderBusiness(b) {
+    const m = b.money || {};
+    const stats = [
+      [usd(m.revenue), 'Revenue'], [num(m.bookings), 'Bookings'], [usd(m.avgBooking), 'Average booking'],
+      [usd(m.spend), 'Ad spend entered'], [m.costPerBooking == null ? '—' : usd(m.costPerBooking), 'Cost per booking from ads'],
+      [m.returnOnSpend == null ? '—' : m.returnOnSpend + '×', 'Ad revenue per $1 spent'], [m.costPerVisit == null ? '—' : usd(m.costPerVisit), 'Cost per ad visit']
+    ];
+    $('moneyStats').innerHTML = stats.map(x => `<div class="card stat"><div class="n">${x[0]}</div><div class="l">${x[1]}</div></div>`).join('');
+    const daily = m.daily || [];
+    if (daily.length) { bars('revDaily', daily, 'revenue', i => i.day); $('revAxis').innerHTML = `<span>${esc(daily[0].day)}</span><span>${esc(daily[daily.length - 1].day)}</span>`; }
+    $('spendList').innerHTML = (m.spendEntries || []).length ? '<table>' + m.spendEntries.map(x => `<tr><td>${esc(prettyDay(x.day))}</td><td class="r">${usd(x.amount)}</td><td class="r"><button class="light" type="button" data-rm="${esc(x.day)}" style="padding:4px 10px">Remove</button></td></tr>`).join('') + '</table>' : '<p class="empty">No ad spend entered yet. Add each day’s spend from Meta Ads Manager to see cost per booking.</p>';
+    table('adRevenue', [{ h: 'Campaign | ad', k: 'name' }, { h: 'Visits', k: 'sessions', r: 1 }, { h: 'Added to cart', k: 'carts', r: 1 }, { h: 'Booked', k: 'bookings', r: 1 }, { h: 'Revenue', f: r => usd(r.revenue), r: 1 }], b.adRevenue || []);
+
+    table('wantedDates', [{ h: 'Event date', f: r => r.weekday + ' ' + r.day }, { h: 'Looked', k: 'people', r: 1 }, { h: 'Turned away', k: 'turnedAway', r: 1 }, { h: 'Booked', k: 'booked', r: 1 }], b.wantedDates || []);
+    const wd = b.weekdayDemand || [];
+    if (wd.length) { bars('wdDemand', wd, 'count', i => i.day); $('wdDemandAxis').innerHTML = wd.map(w => `<span>${w.day}</span>`).join(''); }
+    table('productFunnel', [{ h: 'Backdrop or sign', k: 'name' }, { h: 'People who looked', k: 'views', r: 1 }, { h: 'Added to cart', k: 'carts', r: 1 }, { h: 'Booked', k: 'booked', r: 1 }, { h: 'Booked per look', f: r => (r.views ? pct(r.bookRate) : '—'), r: 1 }], b.products || []);
+
+    const n = b.neon || { bookingsWithWall: 0, withNeon: 0, rate: 0, signs: [] };
+    $('neon').innerHTML = `<p style="font-size:1.05rem"><strong>${pct(n.rate)}</strong> of bookings add a neon sign <span style="color:#7a6a60">(${num(n.withNeon)} of ${num(n.bookingsWithWall)})</span></p>` + (n.signs.length ? '<table>' + n.signs.map(x => `<tr><td>${esc(x.name)}</td><td class="r">${num(x.count)}</td></tr>`).join('') + '</table>' : '<p class="empty">No signs booked yet.</p>');
+
+    const t = b.trouble || { errors: [], outOfArea: [], zipInArea: 0, dateChecks: 0, dateTaken: 0 };
+    $('errors').innerHTML = `<p class="sub">${num(t.dateChecks)} date searches, ${num(t.dateTaken)} came up taken.</p>` + (t.errors.length ? '' : '<p class="empty">No checkout errors recorded.</p>');
+    if (t.errors.length) { const holder = document.createElement('div'); holder.id = 'errTable'; $('errors').appendChild(holder); table('errTable', [{ h: 'What went wrong', k: 'name' }, { h: 'Times', k: 'count', r: 1 }, { h: 'People', k: 'people', r: 1 }], t.errors); }
+    $('zips').innerHTML = `<p class="sub">${num(t.zipInArea)} ZIP code${t.zipInArea === 1 ? "" : "s"} typed inside your area, ${num(t.outOfArea.reduce((a, z) => a + z.count, 0))} outside.</p>` + (t.outOfArea.length ? '<table><tr><th>ZIP outside the area</th><th class="r">People</th></tr>' + t.outOfArea.map(z => `<tr><td>${esc(z.zip)}</td><td class="r">${num(z.people)}</td></tr>`).join('') + '</table>' : '<p class="empty">No out-of-area ZIP codes yet.</p>');
+
+    const ab = b.abandoned || { total: 0, recent: [] };
+    $('abandoned').innerHTML = `<p class="sub">${num(ab.total)} left behind in this period${ab.total > ab.recent.length ? ' (latest ' + ab.recent.length + ' shown)' : ''}.</p>`;
+    if (ab.recent.length) { const holder = document.createElement('div'); holder.id = 'abTable'; $('abandoned').appendChild(holder); table('abTable', [{ h: 'When', f: r => nice(r.when) }, { h: 'In the cart', f: r => r.items.join(' + ') }, { h: 'Got to checkout', f: r => (r.reachedCheckout ? 'Yes' : 'No') }, { h: 'Came from', f: r => r.source + ' · ' + r.device }], ab.recent); }
+
+    const conv = [{ h: '', k: 'name' }, { h: 'Visits', k: 'sessions', r: 1 }, { h: 'Cart', k: 'carts', r: 1 }, { h: 'Checkout', k: 'checkout', r: 1 }, { h: 'Booked', k: 'bookings', r: 1 }, { h: 'Booked per visit', f: r => pct(r.rate), r: 1 }];
+    table('placements', [{ h: 'Where', k: 'name' }, ...conv.slice(1, 5)], b.placements || []);
+    table('newVsRet', conv, b.newVsReturning || []);
+    table('deviceConv', conv, b.deviceConversion || []);
+  }
+
+  $('spendForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('spendMsg').textContent = 'Saving…';
+    try {
+      const res = await fetch('/.netlify/functions/analytics-spend', { method: 'POST', body: JSON.stringify({ password, day: $('spendDay').value, amount: $('spendAmt').value }) });
+      const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Could not save.');
+      $('spendMsg').textContent = 'Saved.'; $('spendAmt').value = ''; load(true);
+    } catch (err) { $('spendMsg').textContent = err.message; }
+  });
+  $('spendList').addEventListener('click', async e => {
+    const day = e.target && e.target.getAttribute && e.target.getAttribute('data-rm'); if (!day) return;
+    try {
+      const res = await fetch('/.netlify/functions/analytics-spend', { method: 'POST', body: JSON.stringify({ password, action: 'remove', day }) });
+      if (!res.ok) throw new Error((await res.json()).error || 'Could not remove.');
+      load(true);
+    } catch (err) { $('spendMsg').textContent = err.message; }
+  });
+  $('emailNow').addEventListener('click', async () => {
+    $('emailMsg').textContent = 'Sending…';
+    try {
+      const res = await fetch('/.netlify/functions/analytics-report', { method: 'POST', body: JSON.stringify({ password, action: 'email' }) });
+      const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Could not send.');
+      $('emailMsg').textContent = 'Sent to ' + data.to + '.';
+    } catch (err) { $('emailMsg').textContent = err.message; }
+  });
+  (function () { const t = new Date(); $('spendDay').value = new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10); })();
 
   async function load(quiet) {
     if (busy) return; busy = true;

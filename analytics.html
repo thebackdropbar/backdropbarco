@@ -29,10 +29,13 @@
     select { width: auto; padding: 8px 10px; font-size: .9rem; }
     button { padding: 10px 16px; border: 1px solid #3a2e28; border-radius: 8px; background: #3a2e28; color: #fff; font-size: .9rem; cursor: pointer; }
     button.light { background: #fff; color: #3a2e28; }
-    .bars { display: flex; align-items: flex-end; gap: 3px; height: 130px; margin-top: 10px; }
+    .bars { display: flex; align-items: flex-end; gap: 3px; height: 130px; margin-top: 10px; padding-left: 38px; position: relative; }
+    .gl { position: absolute; left: 0; right: 0; border-top: 1px dashed #eadfd1; pointer-events: none; }
+    .gl span { position: absolute; left: 0; top: -.5em; width: 34px; text-align: right; font-size: .68rem; line-height: 1; color: #7a6a60; background: #fff; }
+    .bars .bar { z-index: 1; }
     .bar { flex: 1; background: #c9a98c; border-radius: 3px 3px 0 0; min-height: 2px; position: relative; }
     .bar:hover { background: #3a2e28; }
-    .axis { display: flex; justify-content: space-between; font-size: .72rem; color: #7a6a60; margin-top: 4px; }
+    .axis { display: flex; justify-content: space-between; font-size: .72rem; color: #7a6a60; margin-top: 4px; padding-left: 38px; }
     table { width: 100%; border-collapse: collapse; font-size: .86rem; }
     th { text-align: left; font-weight: 500; color: #7a6a60; font-size: .76rem; padding: 6px 8px 6px 0; border-bottom: 1px solid #e8dccd; }
     td { padding: 7px 8px 7px 0; border-bottom: 1px solid #f1e8dc; vertical-align: top; word-break: break-word; }
@@ -228,9 +231,14 @@
     $(el).innerHTML = '<table><tr>' + cols.map(c => `<th class="${c.r ? 'r' : ''}">${esc(c.h)}</th>`).join('') + '</tr>' +
       rows.map(r => '<tr>' + cols.map(c => `<td class="${c.r ? 'r' : ''}">${esc(c.f ? c.f(r) : r[c.k])}</td>`).join('') + '</tr>').join('') + '</table>';
   }
-  function bars(el, items, valueKey, labelFn) {
+  function bars(el, items, valueKey, labelFn, fmt) {
+    fmt = fmt || (v => String(Math.round(v * 100) / 100));
     const max = Math.max(1, ...items.map(i => i[valueKey]));
-    $(el).innerHTML = items.map(i => `<div class="bar" title="${esc(labelFn(i))}: ${num(i[valueKey])}" style="height:${Math.max(2, (i[valueKey] / max) * 100)}%"></div>`).join('');
+    const pow = Math.pow(10, Math.floor(Math.log10(max))), n = max / pow;
+    let top = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 4 ? 4 : n <= 6 ? 6 : n <= 8 ? 8 : 10) * pow;
+    if (top < 2 && !fmt.money) top = 2;
+    const line = f => `<div class="gl" style="bottom:${f * 100}%"><span>${esc(fmt(top * f))}</span></div>`;
+    $(el).innerHTML = line(0) + line(0.5) + line(1) + items.map(i => `<div class="bar" title="${esc(labelFn(i))}: ${esc(fmt(i[valueKey]))}" style="height:${Math.max(2, (i[valueKey] / top) * 100)}%"></div>`).join('');
   }
 
   function render(d) {
@@ -306,7 +314,7 @@
     ];
     $('moneyStats').innerHTML = stats.map(x => `<div class="card stat"><div class="n">${x[0]}</div><div class="l">${x[1]}</div></div>`).join('');
     const daily = m.daily || [];
-    if (daily.length) { bars('revDaily', daily, 'revenue', i => i.day); $('revAxis').innerHTML = `<span>${esc(daily[0].day)}</span><span>${esc(daily[daily.length - 1].day)}</span>`; }
+    if (daily.length) { const money = v => '$' + Math.round(v).toLocaleString(); money.money = 1; bars('revDaily', daily, 'revenue', i => i.day, money); $('revAxis').innerHTML = `<span>${esc(daily[0].day)}</span><span>${esc(daily[daily.length - 1].day)}</span>`; }
     $('spendList').innerHTML = (m.spendEntries || []).length ? '<table>' + m.spendEntries.map(x => `<tr><td>${esc(prettyDay(x.day))}</td><td class="r">${usd(x.amount)}</td><td class="r"><button class="light" type="button" data-rm="${esc(x.day)}" style="padding:4px 10px">Remove</button></td></tr>`).join('') + '</table>' : '<p class="empty">No ad spend entered yet. Add each day’s spend from Meta Ads Manager to see cost per booking.</p>';
     table('adRevenue', [{ h: 'Campaign | ad', k: 'name' }, { h: 'Visits', k: 'sessions', r: 1 }, { h: 'Added to cart', k: 'carts', r: 1 }, { h: 'Booked', k: 'bookings', r: 1 }, { h: 'Revenue', f: r => usd(r.revenue), r: 1 }], b.adRevenue || []);
 

@@ -194,6 +194,32 @@
   const num = n => Number(n || 0).toLocaleString('en-US');
   const pct = n => Math.round((n || 0) * 100) + '%';
   const dur = s => { s = Math.round(s || 0); return s >= 60 ? Math.floor(s / 60) + 'm ' + (s % 60) + 's' : s + 's'; };
+
+  // Plain-English names for the buttons and links people click
+  function friendlyName(n) {
+    const t = String(n || '').trim(), l = t.toLowerCase();
+    if (/^instagram/.test(l)) return 'Instagram link';
+    if (/^text us/.test(l) || l === 'sms link') return 'Text us button';
+    if (l === 'tel link') return 'Call us (phone number)';
+    if (l === 'mailto link') return 'Email address link';
+    if (l === '+') return 'Plus button (more quantity)';
+    if (l === '-' || l === '\u2212' || l === '\u2013') return 'Minus button (less quantity)';
+    if (l === 'confirm') return 'Confirm pickup / delivery time';
+    if (l === 'addtocartbtn') return 'Add to cart';
+    if (l === '/') return 'Unnamed link (no text)';
+    if (/^[a-z]+[A-Z]/.test(t) && !/\s/.test(t)) return t.replace(/([A-Z])/g, ' $1').replace(/\bbtn\b/i, 'button').trim().replace(/^./, c => c.toUpperCase());
+    const clean = t.replace(/\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4}/g, '').replace(/\s+/g, ' ').trim() || t;
+    return clean === clean.toUpperCase() ? clean.charAt(0) + clean.slice(1).toLowerCase() : clean;
+  }
+  function friendlyClicks(list) {
+    const out = {};
+    (list || []).forEach(c => {
+      const nm = friendlyName(c.name), o = out[nm];
+      if (!o) out[nm] = Object.assign({}, c, { name: nm });
+      else { o.clicks += c.clicks || 0; o.visitors = Math.max(o.visitors || 0, c.visitors || 0); if (c.pages && o.pages !== c.pages && String(o.pages).indexOf(c.pages) < 0) o.pages = o.pages + ', ' + c.pages; }
+    });
+    return Object.keys(out).map(k => out[k]).sort((a, b) => (b.clicks || 0) - (a.clicks || 0));
+  }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const hourLabel = h => (h % 12 === 0 ? 12 : h % 12) + (h < 12 ? 'am' : 'pm');
 
@@ -238,7 +264,7 @@
     table('products', [{ h: 'Backdrop', k: 'name' }, { h: 'Views', k: 'views', r: 1 }], d.topProducts);
     $('entryExit').innerHTML = '<table><tr><th>Most common first page</th><th class="r">Visits</th></tr>' + d.entryPages.map(p => `<tr><td>${esc(p.name)}</td><td class="r">${num(p.entries)}</td></tr>`).join('') +
       '</table><table style="margin-top:12px"><tr><th>Most common last page</th><th class="r">Visits</th><th class="r">Of views</th></tr>' + d.exitPages.map(p => `<tr><td>${esc(p.name)}</td><td class="r">${num(p.exits)}</td><td class="r">${pct(p.exitRate)}</td></tr>`).join('') + '</table>';
-    table('clicks', [{ h: 'Button or link', k: 'name' }, { h: 'Clicks', k: 'clicks', r: 1 }, { h: 'People', k: 'visitors', r: 1 }, { h: 'On page', k: 'pages' }], d.clicks);
+    table('clicks', [{ h: 'Button or link', k: 'name' }, { h: 'Clicks', k: 'clicks', r: 1 }, { h: 'People', k: 'visitors', r: 1 }, { h: 'On page', k: 'pages' }], friendlyClicks(d.clicks));
     table('scroll', [{ h: 'Page', k: 'name' }, { h: '25%', f: r => pct(r.d25), r: 1 }, { h: '50%', f: r => pct(r.d50), r: 1 }, { h: '75%', f: r => pct(r.d75), r: 1 }, { h: 'Bottom', f: r => pct(r.d100), r: 1 }], d.scroll);
     $('devices').innerHTML = '<table>' + d.devices.map(x => `<tr><td>${esc(x.name)}</td><td class="r">${num(x.sessions)}</td></tr>`).join('') + '</table><table style="margin-top:12px">' + d.browsers.map(x => `<tr><td>${esc(x.name)}</td><td class="r">${num(x.sessions)}</td></tr>`).join('') + '</table>';
     table('locations', [{ h: 'City', k: 'name' }, { h: 'Visits', k: 'sessions', r: 1 }], d.locations);

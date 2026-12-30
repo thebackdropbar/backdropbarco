@@ -31,16 +31,16 @@ function sessionize(rows) {
   return [...map.values()].filter(s => s.pages.length && s.src);
 }
 
-function business({ rows, orders = [], spend = [], days = 30, now = new Date(), titles = {}, types = {} }) {
-  const since = now - days * 86400000;
+function business({ rows, orders = [], spend = [], days = 30, now = new Date(), titles = {}, types = {}, since: rangeStart = null, until = Infinity, dayEnd = null }) {
+  const since = rangeStart != null ? rangeStart : now - days * 86400000;
   const sessions = sessionize(rows);
-  const liveOrders = orders.filter(o => isLive(o) && new Date(o.created_at) >= since);
+  const liveOrders = orders.filter(o => isLive(o) && new Date(o.created_at) >= since && new Date(o.created_at) <= until);
   const orderByNo = new Map(orders.map(o => [o.order_number, o]));
   const rentals = o => (o.items || []).filter(i => i.mode === 'rent');
 
   // ---- Money
   const revenueCents = liveOrders.reduce((a, o) => a + orderNet(o), 0);
-  const spendList = spend.filter(x => new Date(x.day + 'T12:00:00Z') >= since - 86400000).sort((a, b) => (a.day < b.day ? 1 : -1));
+  const spendList = spend.filter(x => new Date(x.day + 'T12:00:00Z') >= since - 86400000 && new Date(x.day + 'T12:00:00Z') <= until).sort((a, b) => (a.day < b.day ? 1 : -1));
   const spendTotal = spendList.reduce((a, x) => a + Number(x.amount || 0), 0);
   const paid = s => s.src.medium === 'paid_social' || s.src.medium === 'cpc' || s.src.medium === 'paid';
   const paidSessions = sessions.filter(paid);
@@ -49,7 +49,7 @@ function business({ rows, orders = [], spend = [], days = 30, now = new Date(), 
   const adBookings = paidSessions.filter(s => s.purchased).length;
   const adRevenue = paidSessions.reduce((a, s) => a + (s.purchased ? sessionRevenue(s) : 0), 0);
   const perDay = {};
-  for (let i = days - 1; i >= 0; i--) perDay[dayKey(new Date(now - i * 86400000))] = { day: dayKey(new Date(now - i * 86400000)), revenue: 0, bookings: 0 };
+  for (let i = days - 1; i >= 0; i--) perDay[dayKey(new Date((dayEnd || now) - i * 86400000))] = { day: dayKey(new Date((dayEnd || now) - i * 86400000)), revenue: 0, bookings: 0 };
   for (const o of liveOrders) { const k = dayKey(new Date(o.created_at)); if (perDay[k]) { perDay[k].revenue += orderNet(o) / 100; perDay[k].bookings++; } }
   const money = {
     revenue: dollars(revenueCents), bookings: liveOrders.length, avgBooking: liveOrders.length ? dollars(revenueCents / liveOrders.length) : 0,

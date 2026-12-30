@@ -12,7 +12,7 @@ const pageName = p => ({ '/': 'Home page', '/product.html': 'Product page', '/ca
 const top = (map, n) => Object.entries(map).map(([k, v]) => ({ name: k, ...v })).sort((a, b) => b.count - a.count).slice(0, n);
 const inc = (m, k, extra) => { (m[k] = m[k] || { count: 0, ...(extra || {}) }).count++; return m[k]; };
 
-function compute(rows, { days = 30, products = {}, now = new Date() } = {}) {
+function compute(rows, { days = 30, products = {}, now = new Date(), dayEnd = null } = {}) {
   rows = rows.slice().sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
   const sessions = new Map();
   for (const r of rows) {
@@ -38,7 +38,7 @@ function compute(rows, { days = 30, products = {}, now = new Date() } = {}) {
 
   // per day
   const perDay = {}; const dayVisitors = {};
-  for (let i = days - 1; i >= 0; i--) { const k = dayKey(new Date(now - i * 86400000)); perDay[k] = { day: k, visitors: 0, sessions: 0, pageviews: 0 }; dayVisitors[k] = new Set(); }
+  for (let i = days - 1; i >= 0; i--) { const k = dayKey(new Date((dayEnd || now) - i * 86400000)); perDay[k] = { day: k, visitors: 0, sessions: 0, pageviews: 0 }; dayVisitors[k] = new Set(); }
   for (const s of all) { const k = dayKey(s.start); if (perDay[k]) { perDay[k].sessions++; dayVisitors[k].add(s.visitor); } }
   for (const r of pageviews) { const k = dayKey(new Date(r.created_at)); if (perDay[k]) perDay[k].pageviews++; }
   for (const k in perDay) perDay[k].visitors = dayVisitors[k].size;

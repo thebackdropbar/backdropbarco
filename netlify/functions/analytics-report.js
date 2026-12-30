@@ -15,6 +15,5 @@ async function checkPassword(given) {
 
 exports.handler = post(async input => {
   await checkPassword(input.password);
-  const days = Math.min(Math.max(parseInt(input.days, 10) || 30, 1), 180);
-  return loadReport(days);
+  return loadReport({ from: input.from, to: input.to, days: input.days });
 });

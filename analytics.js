@@ -149,7 +149,8 @@
           try { body = init && typeof init.body === 'string' ? JSON.parse(init.body) : null; } catch (e) {}
           req.then(function (res) {
             return res.clone().json().catch(function () { return null; }).then(function (j) {
-              if (fn === 'check-availability' && body && body.product_id && body.pickup_datetime) {
+              // The page also asks about "now to two years out" to cross off booked days: that is not a visitor choosing a date
+              if (fn === 'check-availability' && body && body.product_id && body.pickup_datetime && (!body.return_datetime || new Date(body.return_datetime) - new Date(body.pickup_datetime) < 45 * 86400000)) {
                 var key = body.product_id + '|' + body.pickup_datetime + '|' + body.return_datetime + '|' + (res.ok && j && j.available ? 1 : 0);
                 if (!seenChecks[key]) {
                   seenChecks[key] = 1;

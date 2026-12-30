@@ -80,6 +80,7 @@
     <p class="sub">All times are Pacific. Visitors are counted by browser, so one person on two devices counts twice. Your own visits can be left out below.</p>
 
     <div class="grid" id="stats"></div>
+    <p class="note" id="botNote" hidden></p>
 
     <h2>Money</h2>
     <p class="sub">Revenue is before sales tax and after refunds. Cost numbers use the ad spend you type in below (Meta does not send it to the site).</p>
@@ -108,6 +109,9 @@
       <div><h2>Which days people visit</h2><p class="sub">Visits by day of the week.</p>
         <div class="card"><div class="bars" id="weekdays"></div><div class="axis" id="wdAxis"></div></div></div>
     </div>
+
+    <h2>Coming up in the next 7 days</h2>
+    <div class="card"><div id="upcoming"></div></div>
 
     <h2>Dates people want</h2>
     <p class="sub">Event dates visitors checked in the calendar. “Turned away” means the date was already taken, which is demand you could not serve.</p>
@@ -172,13 +176,6 @@
     <div class="two">
       <div><h2>Devices and browsers</h2><div class="card"><div id="devices"></div></div></div>
       <div><h2>Where they are</h2><div class="card"><div id="locations"></div></div></div>
-    </div>
-
-    <h2>Daily email</h2>
-    <div class="card">
-      <p class="sub">Every morning around 8 you get an email with yesterday’s numbers, what to look at, and upcoming deliveries.</p>
-      <button class="light" id="emailNow" type="button">Email me the summary now</button>
-      <p class="note" id="emailMsg"></p>
     </div>
 
     <h2>Your own visits</h2>
@@ -247,6 +244,9 @@
     table('locations', [{ h: 'City', k: 'name' }, { h: 'Visits', k: 'sessions', r: 1 }], d.locations);
     $('trunc').hidden = !d.truncated;
 
+    const bt = d.bots || { sessions: 0 };
+    $('botNote').hidden = !bt.sessions;
+    if (bt.sessions) $('botNote').textContent = `Left out of these numbers: ${num(bt.sessions)} likely bot visit${bt.sessions === 1 ? '' : 's'} (` + Object.entries(bt.reasons || {}).map(([k, v]) => v + ' from ' + k).join(', ') + `). Examples: ` + (bt.examples || []).slice(0, 3).map(e => e.place || 'unknown place').join('; ') + '.';
     renderBusiness(d.business || {});
   }
 
@@ -284,6 +284,7 @@
     $('spendList').innerHTML = (m.spendEntries || []).length ? '<table>' + m.spendEntries.map(x => `<tr><td>${esc(prettyDay(x.day))}</td><td class="r">${usd(x.amount)}</td><td class="r"><button class="light" type="button" data-rm="${esc(x.day)}" style="padding:4px 10px">Remove</button></td></tr>`).join('') + '</table>' : '<p class="empty">No ad spend entered yet. Add each day’s spend from Meta Ads Manager to see cost per booking.</p>';
     table('adRevenue', [{ h: 'Campaign | ad', k: 'name' }, { h: 'Visits', k: 'sessions', r: 1 }, { h: 'Added to cart', k: 'carts', r: 1 }, { h: 'Booked', k: 'bookings', r: 1 }, { h: 'Revenue', f: r => usd(r.revenue), r: 1 }], b.adRevenue || []);
 
+    table('upcoming', [{ h: 'Pickup', k: 'when' }, { h: 'Item', f: r => r.title + (r.qty > 1 ? ' ×' + r.qty : '') }, { h: 'Order', k: 'order' }], b.upcoming || []);
     table('wantedDates', [{ h: 'Event date', f: r => r.weekday + ' ' + r.day }, { h: 'Looked', k: 'people', r: 1 }, { h: 'Turned away', k: 'turnedAway', r: 1 }, { h: 'Booked', k: 'booked', r: 1 }], b.wantedDates || []);
     const wd = b.weekdayDemand || [];
     if (wd.length) { bars('wdDemand', wd, 'count', i => i.day); $('wdDemandAxis').innerHTML = wd.map(w => `<span>${w.day}</span>`).join(''); }
@@ -323,14 +324,6 @@
       if (!res.ok) throw new Error((await res.json()).error || 'Could not remove.');
       load(true);
     } catch (err) { $('spendMsg').textContent = err.message; }
-  });
-  $('emailNow').addEventListener('click', async () => {
-    $('emailMsg').textContent = 'Sending…';
-    try {
-      const res = await fetch('/.netlify/functions/analytics-report', { method: 'POST', body: JSON.stringify({ password, action: 'email' }) });
-      const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Could not send.');
-      $('emailMsg').textContent = 'Sent to ' + data.to + '.';
-    } catch (err) { $('emailMsg').textContent = err.message; }
   });
   (function () { const t = new Date(); $('spendDay').value = new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10); })();
 

@@ -5,10 +5,6 @@
 [functions."scheduled-holds"]
   schedule = "@hourly"
 
-# Daily analytics email: 16:00 UTC = 8 am Pacific in winter, 9 am in summer
-[functions."daily-summary"]
-  schedule = "0 16 * * *"
-
 # Keep server code and setup files from being readable on the website
 [[redirects]]
   from = "/netlify/*"

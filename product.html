@@ -332,8 +332,23 @@
       .product-page { grid-template-columns: 1fr; gap: 32px; padding: 24px 16px 60px; }
       .gallery { position: static; }
       .also-like-grid { grid-template-columns: repeat(2, 1fr); }
-      .top-nav { padding: 14px 20px; }
+      .top-nav { padding: 6px 20px; }
+      .top-nav-logo img { height: 72px !important; }
+      .product-page { padding-top: 12px; gap: 16px; }
+      .product-info { gap: 12px; }
+      #modeSwitcher, #productPrice { margin-top: 0 !important; }
     }
+
+    /* Quick actions under the price */
+    .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .quick-actions > * {
+      padding: 13px 6px; border-radius: 10px; text-align: center; text-decoration: none; cursor: pointer;
+      font-family: 'Jost', sans-serif; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase;
+      border: 1px solid var(--text-dark);
+    }
+    .quick-actions button { background: var(--text-dark); color: white; }
+    .quick-actions a { background: white; color: var(--text-dark); }
+    #rentalSection { scroll-margin-top: 100px; }
   </style>
 <script src="meta-pixel.js"></script>
 <script src="analytics.js"></script>
@@ -423,6 +438,11 @@
     </div>
     <div style="font-size:0.65rem;color:var(--text-soft);letter-spacing:0.04em;margin-top:4px;" id="deliveryNote">
       Delivery &amp; setup included — no extra fees
+    </div>
+
+    <div class="quick-actions" id="quickActions">
+      <button type="button" onclick="document.getElementById('rentalSection').scrollIntoView({behavior:'smooth'})">Check your date</button>
+      <a id="textUsLink" href="sms:+15105523621">Text us your date</a>
     </div>
 
     <div class="product-divider"></div>
@@ -642,6 +662,7 @@
     document.getElementById('comingSoon').style.display = soon ? 'block' : 'none';
     ['productPrice', 'qtyBlock', 'addToCartBtn'].forEach(id => { document.getElementById(id).style.display = soon ? 'none' : ''; });
     if (soon) buySection.style.display = 'none';
+    document.getElementById('quickActions').style.display = mode === 'rent' ? '' : 'none';
   }
 
   // ── Load product from catalogue
@@ -652,6 +673,7 @@
 
     if (product) {
       document.getElementById('productTitle').textContent = product.title;
+      document.getElementById('textUsLink').href = 'sms:+15105523621?&body=' + encodeURIComponent('Hi! Is the ' + product.title + ' available on ');
       // Search engines: a distinct title, description and address for each product
       const isNeon = /neon/i.test(id);
       const seoTitle = product.title.replace(/["“”]/g, '') + (isNeon ? ' Rental' : ' Flower Wall Rental') + ' | Bay Area';
